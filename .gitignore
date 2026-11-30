@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+.env
+models/*.gguf
+models/.cache/
+*.pdf
+*.aux
+*.log
+*.out
+*.gz
