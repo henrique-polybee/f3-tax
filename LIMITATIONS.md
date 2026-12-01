@@ -35,13 +35,19 @@ rules).
   explicitly distinguishes `IN_EXPERIMENTAL_CATALOG` from `NOT_IN_EXPERIMENTAL_CATALOG`
   and `NOT_VERIFIABLE`. Any code absent from the 81-code experimental subset is routed to
   human review and is **never** equated with legal non-existence in the official RFB TIPI.
-- **Audited Label Simplifications:** Our provenance audit (`results/v2_catalog_provenance_audit.json`)
+- **Audited Label Simplifications & Post-Hoc Sensitivity Analysis:** Our provenance audit (`results/v2_catalog_provenance_audit.json`)
   identifies 22 benchmark cases with simplified or officially divergent labels relative to
   the full TIPI schedule (notably `8443.32.31` denoting liquid inkjet rather than laser
   printers in official TIPI; `3004.20.99` used for amoxicillin instead of penicillin
   subitem `3004.10.12`; `3004.90.99` aggregating paracetamol [`3004.90.45`] and dipyrone
   [`3004.90.69`]; and 15.6-inch laptops exceeding the 560 cm² screen threshold of
-  `8471.30.12`).
+  `8471.30.12`). All reported accuracy, precision, recall, and F1 metrics evaluate agreement
+  **strictly against the benchmark's synthetic labels**—never legal NCM validation. A
+  post-hoc sensitivity analysis excluding all 22 cases over the preserved raw outputs
+  (`results/v2_sensitivity_excluding_22.json`, $n=278$: 92 coherent, 147 errors, 39
+  ambiguous) preserves all directional conclusions (v2 B/D exact NCM `134/147 = 91.16%`,
+  95% cluster-bootstrap CI `[86.45%, 95.52%]`; coherence recall `35/92 = 38.04%`;
+  ambiguous abstention recall `33/39 = 84.62%`).
 
 ## 3. Empirical Negative and Nuanced Findings Preserved Transparently
 
@@ -57,28 +63,33 @@ rules).
 2. **Strength of the Non-Neural FTS5/BM25 Baseline:** On the 160 error cases over the
    81-NCM catalog, pure FTS5/BM25 achieves 86.25% top-1 accuracy (97.50% Recall@3) in
    68.2 µs, and ERP-expanded FTS5/BM25 reaches 90.62% top-1 (99.38% Recall@3, 100%
-   Recall@5) in 76.5 µs—statistically indistinguishable from Config B/D's 91.25% on pure
-   top-1 retrieval (McNemar $p = 1.000$). While tasks are not equivalent (BM25 cannot
-   perform coherence verification, ambiguity abstention, or text normalization), this
+   Recall@5) in 76.5 µs—**no statistically significant difference was detected** relative to
+   Config B/D's 91.25% on pure top-1 retrieval (McNemar $p = 1.000$; 278-case sensitivity
+   subset: 90.48% vs. 91.16%, McNemar $p = 1.000$). While tasks are not equivalent (BM25
+   cannot perform coherence verification, ambiguity abstention, or text normalization), this
    proves that lexical retrieval drives the majority of exact-code accuracy on this
    compact catalog.
 3. **Low Coherence Recall and Conservative Abstention:** Although coherence precision
    reaches 100% (39/39 accepted items are truly coherent), coherence recall is only 39.0%
-   (39/100). In original `8ecb33a` Config D, 46 coherent items were abstained and 15 were
-   incorrectly flagged incoherent; after deterministic v2 guardrails (`results/v2_reprocessed_metrics.json`),
-   invalid states drop from 18 to 0, ambiguous abstention recall rises from 65.0% (26/40)
-   to 85.0% (34/40), and false flags on coherent items drop from 15 to 10, while overall
-   abstention reaches 32.0% (96/300).
+   (39/100; 35/92 = 38.04% excluding the 22 flagged cases). In original `8ecb33a` Config D,
+   46 coherent items were abstained and 15 were incorrectly flagged incoherent; after
+   deterministic v2 guardrails (`results/v2_reprocessed_metrics.json`), invalid states drop
+   from 18 to 0, ambiguous abstention recall rises from 65.0% (26/40) to 85.0% (34/40), and
+   false flags on coherent items drop from 15 to 10, while overall abstention reaches 32.0%
+   (96/300).
 
 ## 4. Synthetic Dataset, Variant Dependence, and Hardware Scope
 
 - The 300-case dataset is synthetically constructed to preserve taxpayer privacy (LGPD)
-  and contains repeated product variants across 79 NCM clusters (up to 9 cases/cluster).
-  Accordingly, confidence intervals are computed via cluster-bootstrap rather than
-  assuming i.i.d. independence.
+  and contains repeated product variants across 79 NCM clusters (up to 9 cases/cluster; 76
+  clusters in the 278-case sensitivity subset). Accordingly, primary 95% confidence
+  intervals are computed via cluster-bootstrap over NCM families rather than assuming i.i.d.
+  independence.
 - Constant-memory $O(1)$ behavior is demonstrated **only** for the `lxml.iterparse`
   streaming XML ingestion stage under the tested conditions (50–1,000 synthetic XMLs,
-  25 items/NF-e, `batch_size=64`). End-to-end neural execution RSS is dominated by the
+  25 items/NF-e, `batch_size=64`). End-to-end neural execution RSS—measured during a live
+  10-item stratified execution at `3,390.80 MiB` (`3.311 GiB`) sampled peak and
+  `3,406.03 MiB` (`3.326 GiB`) OS peak working set on 16 GiB RAM—is dominated by the
   memory-mapped GGUF model and `llama.cpp` runtime buffers.
 - Exact bit-for-bit determinism across arbitrary CPUs, BLAS/AVX instruction sets, or
   `llama-cpp-python` versions is **not** guaranteed universally even at `temperature=0.0`.

@@ -545,3 +545,85 @@ def test_original_8ecb33a_artifacts_preserved_intact() -> None:
         path = REPO_ROOT / rel
         actual_sha = hashlib.sha256(path.read_bytes()).hexdigest()
         assert actual_sha == expected_sha, f"Artefato original alterado: {rel}"
+
+
+def test_post_hoc_sensitivity_artifact_integrity() -> None:
+    """Valida denominadores e invariantes da análise de sensibilidade post-hoc (excluindo 22 casos)."""
+    sens_path = REPO_ROOT / "results" / "v2_sensitivity_excluding_22.json"
+    assert sens_path.is_file(), "results/v2_sensitivity_excluding_22.json deve existir"
+    data = json.loads(sens_path.read_text(encoding="utf-8"))
+
+    assert data["analysis_type"] == "post_hoc_sensitivity_analysis"
+    assert data["excluded_cases_count"] == 22
+    assert len(data["excluded_case_ids"]) == 22
+    assert data["retained_cases_count"] == 278
+    assert data["retained_by_stratum"] == {
+        "coherent": 92,
+        "gross_error": 55,
+        "fine_error": 73,
+        "ambiguous": 39,
+        "invalid_ncm": 19,
+    }
+
+    v2_d = data["v2_reprocessed_excluding_22"]["configs"]["D"]
+    assert v2_d["effective_denominators"]["error_total"] == 147
+    assert v2_d["exact_ncm_correction"]["fraction"] == "134/147"
+    assert v2_d["coherence"]["recall_fraction"] == "35/92"
+    assert v2_d["abstention_and_coverage"]["ambiguous_abstention_fraction"] == "33/39"
+    assert v2_d["integrity"]["invalid_state_count"] == 0
+    assert v2_d["integrity"]["out_of_catalog_proposed_count"] == 0
+
+    lex_exp = data["lexical_baselines_excluding_22"]["fts5_bm25_erp_expanded"]
+    assert lex_exp["effective_error_denominator"] == 147
+    assert lex_exp["recall_at_1_fraction"] == "133/147"
+    assert lex_exp["recall_at_3_fraction"] == "147/147"
+
+
+def test_hashes_manifest_lockfile_and_gguf_integrity() -> None:
+    """Valida manifesto SHA-256, lockfile pinado e revisão/SHA-256 imutáveis do GGUF."""
+    import importlib.metadata
+
+    manifest_path = REPO_ROOT / "results" / "hashes_manifest.json"
+    assert manifest_path.is_file()
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+
+    # 1. Valida revisão imutável e SHA-256 do GGUF
+    model_info = manifest["immutable_model_artifact"]
+    assert model_info["hf_repo_id"] == "Qwen/Qwen2.5-3B-Instruct-GGUF"
+    assert model_info["hf_immutable_revision"] == "7dabda4d13d513e3e842b20f0d435c732f172cbe"
+    expected_gguf_sha = "626b4a6678b86442240e33df819e00132d3ba7dddfe1cdc4fbb18e0a9615c62d"
+    assert model_info["sha256"] == expected_gguf_sha
+    gguf_path = REPO_ROOT / model_info["path"]
+    if gguf_path.is_file():
+        h = hashlib.sha256()
+        with gguf_path.open("rb") as fh:
+            for chunk in iter(lambda: fh.read(1024 * 1024), b""):
+                h.update(chunk)
+        assert h.hexdigest() == expected_gguf_sha
+
+    # 2. Valida SHA-256 de todos os artefatos preservados e v2 listados no manifesto
+    for group in ("preserved_original_8ecb33a_artifacts", "v2_remediation_artifacts"):
+        for entry in manifest[group]:
+            assert entry["exists"] is True, f"Artefato ausente no manifesto: {entry['path']}"
+            p = REPO_ROOT / entry["path"]
+            assert p.is_file(), f"Arquivo não encontrado no disco: {entry['path']}"
+            actual_sha = hashlib.sha256(p.read_bytes()).hexdigest()
+            assert actual_sha == entry["sha256"], f"Divergência SHA-256 em {entry['path']}"
+
+    # 3. Valida lockfile pinado frente às dependências core instaladas
+    lock_path = REPO_ROOT / "requirements-lock.txt"
+    assert lock_path.is_file()
+    pinned: dict[str, str] = {}
+    for line in lock_path.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if not line or line.startswith("#") or "==" not in line:
+            continue
+        pkg, ver = line.split("==", 1)
+        pinned[pkg.lower().replace("-", "_")] = ver.strip()
+
+    for core_pkg in ("lxml", "pydantic", "psutil", "numpy", "pytest", "huggingface_hub", "llama_cpp_python"):
+        assert core_pkg in pinned, f"Pacote core ausente no lockfile: {core_pkg}"
+        installed_ver = importlib.metadata.version(core_pkg.replace("_", "-"))
+        assert installed_ver == pinned[core_pkg], (
+            f"Versão divergente para {core_pkg}: instalado={installed_ver}, lock={pinned[core_pkg]}"
+        )

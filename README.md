@@ -11,7 +11,7 @@ Official open-science repository for the arXiv preprint:
 
 ## Architecture Overview
 
-F3-Tax decouples semantic NCM auditing from catalog lookup and base-10 arithmetic across four CPU-only stages tailored to commodity 16 GB edge workstations:
+F3-Tax decouples semantic NCM auditing from catalog lookup and base-10 arithmetic across four CPU-only stages tailored to commodity 16 GiB edge workstations (all reported accuracy, precision, and recall metrics measure agreement strictly against the benchmark's synthetic labels, not legal NCM validation):
 
 1. **Bounded-Memory Streaming XML Ingestion (`src/nfe_ingestion.py`):** Streaming parser over `lxml.etree.iterparse` with immediate backward sibling DOM pruning, dynamic XML namespace resolution, and dual memory profiling (`tracemalloc` Python heap + `psutil` native process RSS). Under the tested 50–1,000 synthetic XML benchmark (25 items/NF-e, `batch_size=64`), peak Python heap stabilizes at 636.9 KiB (1.0002×) and native RSS at 67.25 MiB (1.0018×), ingesting 25,000 items in 20.9006 s (1,196.14 items/s, 836.02 µs/item).
 2. **Local Symbolic TIPI Subset & FTS5/BM25 Retriever (`src/symbolic_engine.py`):**
@@ -19,9 +19,9 @@ F3-Tax decouples semantic NCM auditing from catalog lookup and base-10 arithmeti
    - Explicitly separates presence in the experimental subset (`IN_EXPERIMENTAL_CATALOG` / `NOT_IN_EXPERIMENTAL_CATALOG`) from confirmation against the full official RFB TIPI schedule.
    - Configurable illustrative `TaxSimulationProfile` (`decimal.Decimal` + `ROUND_HALF_UP` + anti-`float` runtime `TypeError` guard), withheld (`None`) on abstained or error states.
 3. **CPU-Only Neural Auditor & Hardened Guardrails (`src/neuro_router.py`):**
-   - Runs `Qwen2.5-3B-Instruct-Q4_K_M` (`Qwen/Qwen2.5-3B-Instruct-GGUF`, immutable revision `7dabda4d13d513e3e842b20f0d435c732f172cbe`, peak process RSS `3.311 GB` / OS peak working set `3.326 GB` during 10-item live profiling).
+   - Runs `Qwen2.5-3B-Instruct-Q4_K_M` (`Qwen/Qwen2.5-3B-Instruct-GGUF`, immutable revision `7dabda4d13d513e3e842b20f0d435c732f172cbe`, peaking at `3,390.80 MiB` / `3.311 GiB` sampled RSS and `3,406.03 MiB` / `3.326 GiB` OS peak working set during a live 10-item stratified execution).
    - Hardened deterministic guardrails (`evaluate_raw_output_with_guards`): enforces `is_ncm_coherent=False & corrected_ncm=None => needs_human_review=True`, blocks `CORRECTED` without a valid non-identical catalog-verified `proposed_ncm`, routes unverifiable codes to human review, and maps inference failures, truncation, invalid JSON, and insufficient inputs to explicit error states (`INFERENCE_ERROR`, `INVALID_OUTPUT_ERROR`, `INSUFFICIENT_INPUT_ERROR`).
-   - **Negative/Nuanced GBNF & Lexical Findings Preserved:** Runtime auditing confirms GBNF was active in Configs C/D, yet yielded zero incremental accuracy gain over unconstrained JSON prompting (91.25% exact NCM in both B and D; 299/300 identical raw outputs) while adding +1.33 s median latency. Furthermore, a standalone ERP-expanded FTS5/BM25 baseline achieves 90.62% top-1 (99.38% Recall@3) on the 160 error cases in 76.5 µs (non-equivalent task: retrieval only, without coherence verification or ambiguity abstention).
+   - **Negative/Nuanced GBNF, Lexical & Sensitivity Findings Preserved:** Runtime auditing confirms GBNF was active in Configs C/D, yet yielded zero incremental accuracy gain over unconstrained JSON prompting (91.25% exact NCM in both B and D; 299/300 identical raw outputs) while adding +1.33 s median latency. A standalone ERP-expanded FTS5/BM25 baseline achieves 90.62% top-1 (99.38% Recall@3) on the 160 error cases in 76.5 µs (no statistically significant difference detected vs. B/D on top-1 error lookup, McNemar $p=1.000$; non-equivalent retrieval-only task). A post-hoc sensitivity analysis excluding the 22 flagged cases (`results/v2_sensitivity_excluding_22.json`, $n=278$) preserves all directional conclusions (`134/147 = 91.16%`).
 
 ## Repository Layout
 
@@ -40,7 +40,9 @@ F3-Tax decouples semantic NCM auditing from catalog lookup and base-10 arithmeti
 │   ├── run_lexical_baseline.py      # Independent non-neural SQLite FTS5/BM25 baseline (R@1/3/5)
 │   ├── audit_gbnf_runtime.py        # GBNF grammar compilation & live runtime enforcement audit
 │   ├── audit_catalog_and_labels.py  # 81-NCM provenance, coverage & dubious label audit
-│   └── profile_stages_and_rss.py    # Separated stage latency (mean/med/p95) & full neural RSS profiler
+│   ├── run_sensitivity_analysis_v2.py # Post-hoc sensitivity analysis excluding 22 flagged cases
+│   ├── profile_stages_and_rss.py    # Separated stage latency (mean/med/p95) & live 10-item RSS profiler
+│   └── build_manifest_and_arxiv_pkg.py # Cryptographic SHA-256 manifest & self-contained arXiv tarball
 ├── results/
 │   ├── ablation_predictions.jsonl   # PRESERVED original 1,200 raw records (commit 8ecb33a)
 │   ├── ablation_metrics.csv         # PRESERVED original summary (commit 8ecb33a)
@@ -51,15 +53,16 @@ F3-Tax decouples semantic NCM auditing from catalog lookup and base-10 arithmeti
 │   ├── v2_lexical_baseline_metrics.json # Standalone FTS5/BM25 raw & ERP-expanded baseline results
 │   ├── v2_gbnf_runtime_audit.json   # Compiled GBNF text, SHA-256 & live enforcement probes
 │   ├── v2_catalog_provenance_audit.json # 81-NCM coverage & 22 flagged simplified/dubious labels
-│   ├── v2_latency_memory_profile.json   # Separated stage timings & live neural process RSS
+│   ├── v2_sensitivity_excluding_22.json # Post-hoc sensitivity analysis (n=278, excluding 22 flagged cases)
+│   ├── v2_latency_memory_profile.json   # Separated stage timings & live 10-item neural process RSS
 │   └── hashes_manifest.json         # Cryptographic SHA-256 manifest of original & v2 artifacts
 ├── tests/
-│   └── test_f3_tax.py               # Automated unit, guardrail, error-state & preservation tests
+│   └── test_f3_tax.py               # Automated unit, guardrail, error-state & reproducibility-gate tests
 ├── paper/
 │   ├── archive_8ecb33a/             # Preserved original .tex snapshot (commit 8ecb33a)
-│   ├── F3-Tax arXiv Preprint.pdf    # Preserved original PDF snapshot (commit 8ecb33a)
 │   ├── f3_tax_arxiv_manuscript.tex  # Revised arXiv release-candidate LaTeX manuscript
-│   └── f3_tax_arxiv_manuscript.pdf  # Compiled & visually inspected release-candidate PDF
+│   ├── f3_tax_arxiv_manuscript.pdf  # Compiled & visually inspected 10-page release-candidate PDF
+│   └── f3_tax_arxiv_rc.tar.gz       # Self-contained arXiv source package (main.tex + README_ARXIV.txt)
 ├── requirements-lock.txt            # Exact pinned dependency versions
 ├── LICENSE / CITATION.cff / LIMITATIONS.md / REPRODUCIBILITY.md
 ```
@@ -69,17 +72,18 @@ F3-Tax decouples semantic NCM auditing from catalog lookup and base-10 arithmeti
 ```bash
 pip install -r requirements-lock.txt
 
-# 1. Run all automated invariant, guardrail, error-state & preservation tests
+# 1. Run all automated invariant, guardrail, error-state & reproducibility-gate tests
 python -m pytest -v tests/
 
 # 2. Deterministically reprocess the preserved 1,200 records & compute CIs / paired tests
 python benchmarks/reprocess_and_evaluate_v2.py
 
-# 3. Run standalone SQLite FTS5/BM25 lexical baseline & catalog provenance audit
+# 3. Run standalone SQLite FTS5/BM25 baseline, catalog audit & post-hoc sensitivity (excl. 22)
 python benchmarks/run_lexical_baseline.py
 python benchmarks/audit_catalog_and_labels.py
+python benchmarks/run_sensitivity_analysis_v2.py
 
-# 4. Run GBNF runtime audit & separated latency + live neural RSS profiling
+# 4. Run GBNF runtime audit & separated latency + live 10-item neural RSS profiling
 python benchmarks/audit_gbnf_runtime.py
 python benchmarks/profile_stages_and_rss.py
 ```

@@ -11,7 +11,7 @@ All benchmarks, runtime audits, and live RSS measurements were executed on a com
 CPU-only workstation:
 
 - **CPU:** Intel Core i7 (11th Gen, `Intel64 Family 6 Model 140 Stepping 1`), 4 physical cores / 8 logical threads (`n_gpu_layers=0`)
-- **System RAM:** 16 GB (15.79 GB usable)
+- **System RAM:** 16 GiB (15.79 GiB usable)
 - **OS:** Windows 11 (`Windows-11-10.0.26200-SP0`, x86_64)
 - **Python:** `3.14.0`
 - **SQLite:** `3.50.4` (with FTS5 enabled)
@@ -29,7 +29,7 @@ CPU-only workstation:
 
 - **HuggingFace Repository:** `Qwen/Qwen2.5-3B-Instruct-GGUF`
 - **Immutable Commit Revision:** `7dabda4d13d513e3e842b20f0d435c732f172cbe`
-- **GGUF File:** `qwen2.5-3b-instruct-q4_k_m.gguf` (`2,104,932,768` bytes)
+- **GGUF File:** `qwen2.5-3b-instruct-q4_k_m.gguf` (`2,104,932,768` bytes; `2,007.42 MiB` / `1.96 GiB`)
 - **GGUF SHA-256:** `626b4a6678b86442240e33df819e00132d3ba7dddfe1cdc4fbb18e0a9615c62d`
 - **llama.cpp Runtime Configuration:**
   - `n_gpu_layers=0` (strictly CPU-only)
@@ -84,15 +84,17 @@ python benchmarks/reprocess_and_evaluate_v2.py
 Outputs: `results/v2_reprocessed_predictions.jsonl`, `results/v2_reprocessed_metrics.json`,
 `results/v2_reprocessed_metrics.csv`.
 
-### Step 4.3: Reproduce Independent SQLite FTS5/BM25 Lexical Baseline & Catalog Audit
+### Step 4.3: Reproduce Independent SQLite FTS5/BM25 Lexical Baseline, Catalog Audit & Post-Hoc Sensitivity Analysis
 
 ```bash
 python benchmarks/run_lexical_baseline.py
 python benchmarks/audit_catalog_and_labels.py
+python benchmarks/run_sensitivity_analysis_v2.py
 ```
 
 Outputs: `results/v2_lexical_baseline_metrics.json`,
-`results/v2_lexical_baseline_predictions.jsonl`, `results/v2_catalog_provenance_audit.json`.
+`results/v2_lexical_baseline_predictions.jsonl`, `results/v2_catalog_provenance_audit.json`,
+`results/v2_sensitivity_excluding_22.json` (post-hoc sensitivity analysis excluding the 22 flagged cases over the preserved raw outputs; does not alter labels or replace the primary 300-case evaluation).
 
 ### Step 4.4: Reproduce GBNF Compilation & Live Runtime Enforcement Audit
 
@@ -102,15 +104,23 @@ python benchmarks/audit_gbnf_runtime.py
 
 Output: `results/v2_gbnf_runtime_audit.json`.
 
-### Step 4.5: Reproduce Separated Stage Latency & Full Neural Execution RSS Profile
+### Step 4.5: Reproduce Separated Stage Latency & Live 10-Item Neural Execution RSS Profile
 
 ```bash
 python benchmarks/profile_stages_and_rss.py
 ```
 
-Output: `results/v2_latency_memory_profile.json`.
+Output: `results/v2_latency_memory_profile.json` (reports directly measured per-stage medians, means, and p95 latencies separately from aggregated stage-sum estimates, plus the live 10-item neural RSS trace in MiB/GiB).
 
-### Step 4.6: Optional Full Re-Run of the 1,200-Inference Ablation or Ingestion Benchmark
+### Step 4.6: Rebuild Cryptographic Hash Manifest & Self-Contained arXiv Package
+
+```bash
+python benchmarks/build_manifest_and_arxiv_pkg.py
+```
+
+Outputs: `results/hashes_manifest.json`, `paper/arxiv_release_candidate/`, and `paper/f3_tax_arxiv_rc.tar.gz`.
+
+### Step 4.7: Optional Full Re-Run of the 1,200-Inference Ablation or Ingestion Benchmark
 
 The preserved artifacts from commit `8ecb33a` (`results/ablation_predictions.jsonl`,
 `results/ablation_metrics.csv`, `results/lxml_benchmark_results.json`) are kept intact

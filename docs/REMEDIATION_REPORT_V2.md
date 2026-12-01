@@ -14,7 +14,7 @@
   - `results/lxml_benchmark_results.json` — SHA-256 `0e16e233095135e8a8f3b73f2c3f66f732183d0d85b553eaf848e936c37ae1b6`
   - `data/benchmark_300_cases.json` — SHA-256 `ff2b9ec3aa2adf7a86e69c036a4ca42fe0fb0c8571d5f700550ffad0a1c9b0c7`
   - `data/tipi_official_v2026.sqlite` — SHA-256 `4ab176683cac6e515401fdaff3b66a46b6b82094d6b914739c8116772c763abc`
-  - `paper/F3-Tax arXiv Preprint.pdf` — SHA-256 `2a07c6c9ec87bfe3c35207a4f5eac36fb6a26763f7d73ca3e80fe7db08c0961f`
+  - `paper/F3-Tax arXiv Preprint.pdf` (local untracked pre-remediation PDF snapshot recorded at v2 audit) — SHA-256 `2a07c6c9ec87bfe3c35207a4f5eac36fb6a26763f7d73ca3e80fe7db08c0961f`
   - `paper/archive_8ecb33a/f3_tax_arxiv_manuscript.tex` — SHA-256 `3056a91cd43ed5d2ddc6b3f88f3d02dfd66fbad6b4d94a8188137ca506cb398` (preserved snapshot of original `.tex`)
 - **Automated Preservation Guard:** `tests/test_f3_tax.py::test_original_8ecb33a_artifacts_preserved_intact` verifies all five core hashes on every pytest run.
 - **Versioned Remediated Artifacts:** All corrected outputs live in `results/v2_*` and `results/hashes_manifest.json`.
@@ -46,7 +46,7 @@
   5. Unverifiable codes routed to `ABSTAINED_HUMAN_REVIEW`.
   6. Explicit error states: `INSUFFICIENT_INPUT_ERROR`, `INFERENCE_ERROR` (runtime crash / empty response), and `INVALID_OUTPUT_ERROR` (`OUTPUT_TRUNCATED`, `INVALID_JSON`, `SCHEMA_VIOLATION`).
   7. Legacy `validated_ncm` retired in favor of `proposed_ncm` + `effective_simulation_ncm` + `legal_validation_status` (`UNVALIDATED_PROPOSAL`, `REQUIRES_HUMAN_ACCOUNTANT_REVIEW`, `ERROR_UNVERIFIED`); illustrative tax simulation withheld (`None`) on abstention/error.
-- **Automated Tests (`tests/test_f3_tax.py`):** 11/11 tests passing (`python -m pytest -v tests/`).
+- **Automated Tests (`tests/test_f3_tax.py`):** 13/13 tests passing (`python -m pytest -v tests/`), covering unit invariants, guardrails, error states, original-artifact preservation, post-hoc sensitivity artifact integrity, and manifest/lockfile/GGUF SHA-256 verification.
 
 ---
 
@@ -75,9 +75,9 @@
 
 - Reconciled 25,000-item ingestion: `20.9006 s` = `1,196.14 items/s` = `836.02 µs/item` (corrected from stale `629.60 µs/item`).
 - Retired misleading `3.86 µs` / `<0.00005%` conflation; separated all 9 stages with mean/median/p95:
-  - Exact lookup (`6.80 / 6.90 / 7.10 µs`), FTS5 `top_k=3` (`72.72 / 71.50 / 108.20 µs`), FTS5 `top_k=5` (`72.37 / 71.10 / 109.50 µs`), Combined RAG warm (`92.95 / 91.80 / 129.70 µs`) vs in-situ Config D (`258.78 / 253.50 / 346.05 µs`), Prompt assembly (`1.52 / 1.50 / 2.10 µs`), Neural inference Config B (`7,927.9 / 7,851.4 / 10,363.7 ms`) & Config D (`9,230.9 / 9,177.7 / 11,803.9 ms`), Guardrails (`17.56 / 14.50 / 26.20 µs`), Decimal math (`4.90 / 2.10 / 2.20 µs`), DB+JSON serialization (`18.11 / 16.90 / 18.40 µs`). Total deterministic non-neural median ≈ `962.8 µs` (`1,124.5 µs` with in-situ RAG), ≈ `0.01%` of E2E.
+  - Exact lookup (`6.80 / 6.90 / 7.10 µs`), FTS5 `top_k=3` (`72.72 / 71.50 / 108.20 µs`), FTS5 `top_k=5` (`72.37 / 71.10 / 109.50 µs`), Combined RAG warm (`92.95 / 91.80 / 129.70 µs`) vs in-situ Config D (`258.78 / 253.50 / 346.05 µs`), Prompt assembly (`1.52 / 1.50 / 2.10 µs`), Neural inference Config B (`7,927.9 / 7,851.4 / 10,363.7 ms`) & Config D (`9,230.9 / 9,177.7 / 11,803.9 ms`), Guardrails (`17.56 / 14.50 / 26.20 µs`), Decimal math (`4.90 / 2.10 / 2.20 µs`), DB+JSON serialization (`18.11 / 16.90 / 18.40 µs`). Aggregated non-neural stage-sum estimate (Stage 1 mean + sum of per-stage medians, explicitly distinguished from directly measured medians) ≈ `962.8 µs` (`1,124.5 µs` with in-situ RAG), ≈ `0.01%` of reconciled E2E latency.
 - Documented `top_k=3` (benchmark) vs `top_k=5` (pipeline, prompt capped at `candidates[:3]`).
-- Measured live full neural process RSS (10 stratified items): start `98.05 MiB` -> GGUF loaded `2,740.23 MiB` -> sampled peak **`3,390.80 MiB` (`3.311 GB`)** / OS peak working set **`3,406.03 MiB` (`3.326 GB`)** -> post-close `105.89 MiB`. Restricted $O(1)$ memory claim strictly to streaming XML ingestion under tested conditions.
+- Measured live 10-item stratified neural execution RSS: start `98.05 MiB` -> GGUF loaded `2,740.23 MiB` (`2.68 GiB`) -> sampled peak **`3,390.80 MiB` (`3.311 GiB`)** / OS peak working set **`3,406.03 MiB` (`3.326 GiB`)** -> post-close `105.89 MiB` on `16 GiB` RAM. Restricted $O(1)$ memory claim strictly to streaming XML ingestion under tested conditions.
 
 ---
 
@@ -95,4 +95,30 @@
 - Imported verified official bibliographic metadata for `arXiv:2509.18400` (Yuvraj & Devarakonda, 2025), `arXiv:2606.16987` (Nguyen et al., 2026 / RTD 2026), `ACL Anthology 2026.acl-long.2072` (Xia et al., ACL 2026, pp. 44761–44773), IDB-WP-1494 (Marra de Artiñano et al., 2023), Qwen2.5 (`arXiv:2412.15115`), and Brazilian Complementary Law **LC 227/2026**.
 - Removed placeholder Zenodo DOI (`10.5281/zenodo.XXXXXXX`).
 - Preserved revised title and complementary RFB positioning.
-- Compiled `paper/f3_tax_arxiv_manuscript.tex` -> `paper/f3_tax_arxiv_manuscript.pdf` (9 balanced pages, visually inspected page by page) and generated self-contained arXiv package `paper/f3_tax_arxiv_rc.tar.gz` (`paper/arxiv_release_candidate/`).
+- Compiled `paper/f3_tax_arxiv_manuscript.tex` -> `paper/f3_tax_arxiv_manuscript.pdf` (10 balanced pages, visually inspected page by page) and generated + standalone-compiled the self-contained arXiv package `paper/f3_tax_arxiv_rc.tar.gz` (`paper/arxiv_release_candidate/`).
+
+---
+
+## 9. Final Publication Gate (Third Scientific Review — Commit `9fa8183` -> Final RC)
+
+Following approval of scientific merit as a controlled feasibility study on commit `9fa8183a26308fd741e70ba1ff8df98053bad53b`, all four final publication-gate checks were completed without altering the architecture, labels, or preserved 1,200 inferences:
+
+1. **Post-Hoc Sensitivity Analysis (`benchmarks/run_sensitivity_analysis_v2.py` -> `results/v2_sensitivity_excluding_22.json`):**
+   - Excluded exclusively the 22 flagged cases from `results/v2_catalog_provenance_audit.json` (8 coherent, 5 gross error, 7 fine error, 1 ambiguous, 1 invalid NCM), retaining **278 cases** (`92` coherent, `55` gross, `73` fine, `19` invalid [`147` expected-correction total], `39` ambiguous; `76` NCM clusters total, `73` error clusters, `69` coherent clusters).
+   - Documented explicitly as a **post-hoc sensitivity analysis** (not a new independent benchmark), preserving the full 300-case evaluation intact and reporting minor unfavorable shifts transparently:
+     - **v2 B/D (278 cases):** Exact NCM `134/147` (**`91.16%`**, 95% cluster-boot CI `[86.45%, 95.52%]`; selective `134/136 = 98.53%`; Gross `52/55 = 94.55%`, Fine `71/73 = 97.26%`, Invalid `11/19 = 57.89%`); Coherence Precision `35/35` (`100.0%`), Recall `35/92` (`38.04%`, CI `[26.97%, 49.45%]`); Ambiguous Abstention Recall `33/39` (`84.62%`, CI `[71.79%, 94.87%]`); Coverage `186/278` (`66.91%`); Invalid states `0`, Out-of-catalog `0`.
+     - **v2 A/C (278 cases):** Exact NCM `2/147` (`1.36%`, CI `[0.0%, 4.26%]`); Coherence Recall `10/92` (`10.87%`); Ambiguous Recall `39/39` (`100.0%`). Paired RAG effect B/D vs A/C: 132 vs 0 discordant pairs, McNemar $p = 3.67 \times 10^{-40}$, $\Delta = +89.80\,\text{pp}$ (95% cluster CI `[+84.62, +94.70]`). Paired GBNF effect D vs B: 0 vs 0 discordant pairs, McNemar $p = 1.000$; latency paired median diff `+1,654.6 ms`, Wilcoxon $p = 4.55 \times 10^{-38}$.
+     - **Lexical Baselines (278 cases, $n=147$ retrieval-only):** Raw FTS5/BM25 R@1 `128/147` (`87.07%`, CI `[78.71%, 94.67%]`), R@3/R@5 `98.64%` (vs v2 B/D McNemar $p=0.3075$, no statistically significant difference detected); ERP-expanded FTS5/BM25 R@1 `133/147` (`90.48%`, CI `[83.22%, 96.86%]`), R@3/R@5 `100.0%` (vs v2 B/D McNemar $p=1.000$, no statistically significant difference detected).
+   - Added compact **Table 6** and **Section V-F** to `paper/f3_tax_arxiv_manuscript.tex` plus abstract summary.
+2. **Final Editorial Review:**
+   - Qualified all metrics as agreement against the benchmark's **synthetic labels** (never legal NCM validation).
+   - Replaced all occurrences of `"statistically indistinguishable"` with `"no statistically significant difference was detected"`.
+   - Prioritized **95% cluster-bootstrap CIs** as primary uncertainty estimates throughout manuscript and docs.
+   - Explicitly separated per-stage medians from **aggregated stage-sum estimates** in Table 2 and Section V-B.
+   - Identified the neural RSS measurement explicitly as a **live 10-item stratified execution** throughout Abstract, Introduction, Section V-A, Conclusion, and docs.
+   - Standardized all binary memory, RAM, RSS, and disk figures to **`KiB` / `MiB` / `GiB`** across manuscript, Table 1 (`Disk (MiB)`), and repository documentation.
+3. **Reproducibility Gate:**
+   - Re-ran full `pytest` suite (13/13 tests passing, including automated manifest SHA-256 verification, `requirements-lock.txt` validation, GGUF revision & SHA-256 verification, and sensitivity artifact checks).
+   - Recompiled 10-page PDF (`paper/f3_tax_arxiv_manuscript.pdf`), visually inspected all 10 pages, rebuilt `paper/f3_tax_arxiv_rc.tar.gz`, and verified standalone compilation of `main.tex` extracted from the tarball.
+4. **Remote Audit Push:**
+   - Committed and pushed exclusively to `review/major-revision` (no merge to `main`, no GitHub Release, no Zenodo deposit, no arXiv submission).

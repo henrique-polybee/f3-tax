@@ -96,7 +96,6 @@ def main() -> None:
         "results/lxml_benchmark_results.json",
         "data/benchmark_300_cases.json",
         "data/tipi_official_v2026.sqlite",
-        "paper/F3-Tax arXiv Preprint.pdf",
         "paper/archive_8ecb33a/f3_tax_arxiv_manuscript.tex",
     ]
 
@@ -108,6 +107,7 @@ def main() -> None:
         "results/v2_lexical_baseline_predictions.jsonl",
         "results/v2_gbnf_runtime_audit.json",
         "results/v2_catalog_provenance_audit.json",
+        "results/v2_sensitivity_excluding_22.json",
         "results/v2_latency_memory_profile.json",
         "paper/f3_tax_arxiv_manuscript.tex",
         "paper/f3_tax_arxiv_manuscript.pdf",
@@ -121,7 +121,10 @@ def main() -> None:
         "benchmarks/run_lexical_baseline.py",
         "benchmarks/audit_gbnf_runtime.py",
         "benchmarks/audit_catalog_and_labels.py",
+        "benchmarks/run_sensitivity_analysis_v2.py",
         "benchmarks/profile_stages_and_rss.py",
+        "benchmarks/build_manifest_and_arxiv_pkg.py",
+        "docs/REMEDIATION_REPORT_V2.md",
         "LIMITATIONS.md",
         "REPRODUCIBILITY.md",
         "README.md",
@@ -136,7 +139,7 @@ def main() -> None:
     }
 
     manifest = {
-        "schema_version": "2.0.0-remediation",
+        "schema_version": "2.1.0-publication-gate",
         "baseline_reviewed_commit": "8ecb33a5325356854995bacdb2770a9a3bc4dec6",
         "current_git_branch": git_branch(),
         "current_git_head_at_generation": git_rev_parse("HEAD"),
@@ -148,6 +151,13 @@ def main() -> None:
         },
         "immutable_model_artifact": model_info,
         "preserved_original_8ecb33a_artifacts": [file_entry(p) for p in preserved_originals],
+        "historical_untracked_preprint_pdf_reference": {
+            "path": "paper/F3-Tax arXiv Preprint.pdf",
+            "tracked_in_git": False,
+            "bytes_recorded_at_audit": 648672,
+            "sha256_recorded_at_audit": "2a07c6c9ec87bfe3c35207a4f5eac36fb6a26763f7d73ca3e80fe7db08c0961f",
+            "note": "Local untracked pre-remediation PDF snapshot recorded at v2 audit; git-tracked original manuscript source is preserved in paper/archive_8ecb33a/f3_tax_arxiv_manuscript.tex.",
+        },
         "v2_remediation_artifacts": [file_entry(p) for p in v2_artifacts],
     }
 
