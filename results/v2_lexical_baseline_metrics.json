@@ -1,0 +1,243 @@
+{
+  "schema_version": "2.0.0-remediation",
+  "catalog_db": "data/tipi_official_v2026.sqlite",
+  "catalog_scope": "81 manually curated NCMs across 21 chapters (experimental subset, NOT full official TIPI)",
+  "variants": {
+    "fts5_bm25_raw": {
+      "variant": "fts5_bm25_raw",
+      "expected_correction_cases_160": {
+        "n": 160,
+        "recall_at_1_top1_accuracy": 0.8625,
+        "recall_at_1_fraction": "138/160",
+        "recall_at_1_wilson_95": [
+          0.8006,
+          0.9074
+        ],
+        "recall_at_1_cluster_boot_95": {
+          "estimate": 0.8625,
+          "ci_95": [
+            0.7738,
+            0.9408
+          ],
+          "n_items": 160,
+          "n_clusters": 77
+        },
+        "recall_at_3": 0.975,
+        "recall_at_3_fraction": "156/160",
+        "recall_at_3_wilson_95": [
+          0.9375,
+          0.9902
+        ],
+        "recall_at_3_cluster_boot_95": {
+          "estimate": 0.975,
+          "ci_95": [
+            0.9226,
+            1.0
+          ],
+          "n_items": 160,
+          "n_clusters": 77
+        },
+        "recall_at_5": 0.9812,
+        "recall_at_5_fraction": "157/160",
+        "recall_at_5_wilson_95": [
+          0.9463,
+          0.9936
+        ],
+        "recall_at_5_cluster_boot_95": {
+          "estimate": 0.9812,
+          "ci_95": [
+            0.9419,
+            1.0
+          ],
+          "n_items": 160,
+          "n_clusters": 77
+        },
+        "mrr_at_5": 0.9172,
+        "by_stratum": {
+          "gross_error": {
+            "n": 60,
+            "recall_at_1": 0.8833,
+            "recall_at_1_fraction": "53/60",
+            "recall_at_3": 0.9833,
+            "recall_at_3_fraction": "59/60",
+            "recall_at_5": 0.9833,
+            "recall_at_5_fraction": "59/60"
+          },
+          "fine_error": {
+            "n": 80,
+            "recall_at_1": 0.875,
+            "recall_at_1_fraction": "70/80",
+            "recall_at_3": 0.975,
+            "recall_at_3_fraction": "78/80",
+            "recall_at_5": 0.9875,
+            "recall_at_5_fraction": "79/80"
+          },
+          "invalid_ncm": {
+            "n": 20,
+            "recall_at_1": 0.75,
+            "recall_at_1_fraction": "15/20",
+            "recall_at_3": 0.95,
+            "recall_at_3_fraction": "19/20",
+            "recall_at_5": 0.95,
+            "recall_at_5_fraction": "19/20"
+          }
+        }
+      },
+      "diagnostic_coherent_cases_100": {
+        "n": 100,
+        "top1_matches_declared": 78,
+        "top3_contains_declared": 95,
+        "top5_contains_declared": 97,
+        "note": "Diagnóstico de recuperação apenas; um ranker FTS5/BM25 não decide coerência nem abstém por conta própria sem um limiar calibrado externo."
+      },
+      "diagnostic_ambiguous_cases_40": {
+        "n": 40,
+        "returned_zero_candidates": 31,
+        "returned_spurious_candidates": 9,
+        "note": "Descrições genéricas ainda retornam candidatos espúrios quando palavras comuns aparecem no catálogo, evidenciando que BM25 puro não resolve triagem de ambiguidade."
+      },
+      "latency_us_all_300": {
+        "mean_us": 66.07,
+        "median_us": 68.2,
+        "p95_us": 85.51
+      }
+    },
+    "fts5_bm25_erp_expanded": {
+      "variant": "fts5_bm25_erp_expanded",
+      "expected_correction_cases_160": {
+        "n": 160,
+        "recall_at_1_top1_accuracy": 0.9062,
+        "recall_at_1_fraction": "145/160",
+        "recall_at_1_wilson_95": [
+          0.8511,
+          0.9424
+        ],
+        "recall_at_1_cluster_boot_95": {
+          "estimate": 0.9062,
+          "ci_95": [
+            0.8354,
+            0.9664
+          ],
+          "n_items": 160,
+          "n_clusters": 77
+        },
+        "recall_at_3": 0.9938,
+        "recall_at_3_fraction": "159/160",
+        "recall_at_3_wilson_95": [
+          0.9655,
+          0.9989
+        ],
+        "recall_at_3_cluster_boot_95": {
+          "estimate": 0.9938,
+          "ci_95": [
+            0.9806,
+            1.0
+          ],
+          "n_items": 160,
+          "n_clusters": 77
+        },
+        "recall_at_5": 1.0,
+        "recall_at_5_fraction": "160/160",
+        "recall_at_5_wilson_95": [
+          0.9766,
+          1.0
+        ],
+        "recall_at_5_cluster_boot_95": {
+          "estimate": 1.0,
+          "ci_95": [
+            1.0,
+            1.0
+          ],
+          "n_items": 160,
+          "n_clusters": 77
+        },
+        "mrr_at_5": 0.9484,
+        "by_stratum": {
+          "gross_error": {
+            "n": 60,
+            "recall_at_1": 0.9167,
+            "recall_at_1_fraction": "55/60",
+            "recall_at_3": 1.0,
+            "recall_at_3_fraction": "60/60",
+            "recall_at_5": 1.0,
+            "recall_at_5_fraction": "60/60"
+          },
+          "fine_error": {
+            "n": 80,
+            "recall_at_1": 0.9125,
+            "recall_at_1_fraction": "73/80",
+            "recall_at_3": 0.9875,
+            "recall_at_3_fraction": "79/80",
+            "recall_at_5": 1.0,
+            "recall_at_5_fraction": "80/80"
+          },
+          "invalid_ncm": {
+            "n": 20,
+            "recall_at_1": 0.85,
+            "recall_at_1_fraction": "17/20",
+            "recall_at_3": 1.0,
+            "recall_at_3_fraction": "20/20",
+            "recall_at_5": 1.0,
+            "recall_at_5_fraction": "20/20"
+          }
+        }
+      },
+      "diagnostic_coherent_cases_100": {
+        "n": 100,
+        "top1_matches_declared": 84,
+        "top3_contains_declared": 98,
+        "top5_contains_declared": 99,
+        "note": "Diagnóstico de recuperação apenas; um ranker FTS5/BM25 não decide coerência nem abstém por conta própria sem um limiar calibrado externo."
+      },
+      "diagnostic_ambiguous_cases_40": {
+        "n": 40,
+        "returned_zero_candidates": 31,
+        "returned_spurious_candidates": 9,
+        "note": "Descrições genéricas ainda retornam candidatos espúrios quando palavras comuns aparecem no catálogo, evidenciando que BM25 puro não resolve triagem de ambiguidade."
+      },
+      "latency_us_all_300": {
+        "mean_us": 77.17,
+        "median_us": 76.45,
+        "p95_us": 115.62
+      }
+    }
+  },
+  "paired_comparison_vs_v2_config_B_and_D": {
+    "fts5_bm25_raw_vs_BD": {
+      "task_equivalence_warning": "Tarefas NÃO equivalentes: o baseline FTS5/BM25 executa ranqueamento lexical condicionado à existência de um alvo de correção (sem decidir coerência, sem abstenção em ambiguidades e sem gerar normalização/justificativa). Configs B/D executam auditoria conjunta (coerência + abstenção + proposta de correção).",
+      "n_error_cases": 160,
+      "both_correct": 129,
+      "lexical_top1_only_correct": 9,
+      "neural_bd_only_correct": 17,
+      "both_incorrect": 5,
+      "mcnemar_exact_p": 0.16863754391670227,
+      "delta_neural_minus_lexical_cluster_boot_95": {
+        "estimate": 0.05,
+        "ci_95": [
+          -0.0263,
+          0.1313
+        ],
+        "n_items": 160,
+        "n_clusters": 77
+      }
+    },
+    "fts5_bm25_erp_expanded_vs_BD": {
+      "task_equivalence_warning": "Tarefas NÃO equivalentes: o baseline FTS5/BM25 executa ranqueamento lexical condicionado à existência de um alvo de correção (sem decidir coerência, sem abstenção em ambiguidades e sem gerar normalização/justificativa). Configs B/D executam auditoria conjunta (coerência + abstenção + proposta de correção).",
+      "n_error_cases": 160,
+      "both_correct": 134,
+      "lexical_top1_only_correct": 11,
+      "neural_bd_only_correct": 12,
+      "both_incorrect": 3,
+      "mcnemar_exact_p": 1.0,
+      "delta_neural_minus_lexical_cluster_boot_95": {
+        "estimate": 0.0063,
+        "ci_95": [
+          -0.0614,
+          0.0818
+        ],
+        "n_items": 160,
+        "n_clusters": 77
+      }
+    }
+  }
+}

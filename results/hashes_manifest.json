@@ -1,0 +1,217 @@
+{
+  "schema_version": "2.0.0-remediation",
+  "baseline_reviewed_commit": "8ecb33a5325356854995bacdb2770a9a3bc4dec6",
+  "current_git_branch": "review/major-revision",
+  "current_git_head_at_generation": "8ecb33a5325356854995bacdb2770a9a3bc4dec6",
+  "environment": {
+    "platform": "Windows-11-10.0.26200-SP0",
+    "python_version": "3.14.0",
+    "sqlite_version": "3.50.4",
+    "lockfile": "requirements-lock.txt"
+  },
+  "immutable_model_artifact": {
+    "hf_repo_id": "Qwen/Qwen2.5-3B-Instruct-GGUF",
+    "hf_immutable_revision": "7dabda4d13d513e3e842b20f0d435c732f172cbe",
+    "gguf_filename": "qwen2.5-3b-instruct-q4_k_m.gguf",
+    "path": "models/qwen2.5-3b-instruct-q4_k_m.gguf",
+    "exists": true,
+    "bytes": 2104932768,
+    "sha256": "626b4a6678b86442240e33df819e00132d3ba7dddfe1cdc4fbb18e0a9615c62d"
+  },
+  "preserved_original_8ecb33a_artifacts": [
+    {
+      "path": "results/ablation_predictions.jsonl",
+      "exists": true,
+      "bytes": 1153424,
+      "sha256": "e84925008731430996f2eee1a8ee3211aa0d4e5434a7a5075ef96d64fd193186"
+    },
+    {
+      "path": "results/ablation_metrics.csv",
+      "exists": true,
+      "bytes": 823,
+      "sha256": "9df17d96422d32810cd7dd8b7bf2856ce4d3bc5ceb8febea5824aa765e0667d7"
+    },
+    {
+      "path": "results/lxml_benchmark_results.json",
+      "exists": true,
+      "bytes": 1732,
+      "sha256": "0e16e233095135e8a8f3b73f2c3f66f732183d0d85b553eaf848e936c37ae1b6"
+    },
+    {
+      "path": "data/benchmark_300_cases.json",
+      "exists": true,
+      "bytes": 143663,
+      "sha256": "ff2b9ec3aa2adf7a86e69c036a4ca42fe0fb0c8571d5f700550ffad0a1c9b0c7"
+    },
+    {
+      "path": "data/tipi_official_v2026.sqlite",
+      "exists": true,
+      "bytes": 77824,
+      "sha256": "4ab176683cac6e515401fdaff3b66a46b6b82094d6b914739c8116772c763abc"
+    },
+    {
+      "path": "paper/F3-Tax arXiv Preprint.pdf",
+      "exists": true,
+      "bytes": 648672,
+      "sha256": "2a07c6c9ec87bfe3c35207a4f5eac36fb6a26763f7d73ca3e80fe7db08c0961f"
+    },
+    {
+      "path": "paper/archive_8ecb33a/f3_tax_arxiv_manuscript.tex",
+      "exists": true,
+      "bytes": 44452,
+      "sha256": "3056a91cd43ed5d2ddc6b3f88f3d02dfd66fbad6b4d94a8188137ca506cb8398"
+    }
+  ],
+  "v2_remediation_artifacts": [
+    {
+      "path": "results/v2_reprocessed_predictions.jsonl",
+      "exists": true,
+      "bytes": 1700173,
+      "sha256": "7d0a4aee47093f6220fba45845eec8bab7d4ec2aaa5d334b3f5a78abd7fbcdb0"
+    },
+    {
+      "path": "results/v2_reprocessed_metrics.json",
+      "exists": true,
+      "bytes": 71263,
+      "sha256": "d10601c0d34932b2b82e36aecec69ec6bab86e7a5b2225345dc9e97f26b6929c"
+    },
+    {
+      "path": "results/v2_reprocessed_metrics.csv",
+      "exists": true,
+      "bytes": 2259,
+      "sha256": "8150296f5b1c9237ebc3111899cf9a31535914620fa1fffaef1efb405f9836ce"
+    },
+    {
+      "path": "results/v2_lexical_baseline_metrics.json",
+      "exists": true,
+      "bytes": 8069,
+      "sha256": "df435b422e02ff1c5ccd194fc5fb4f339c510f1063e1cae0bd4d32e8563c21d9"
+    },
+    {
+      "path": "results/v2_lexical_baseline_predictions.jsonl",
+      "exists": true,
+      "bytes": 160070,
+      "sha256": "eb8b9e4a7537c30088cfaeb50b1d794b2648882a03e7f9144a0327fc359997cb"
+    },
+    {
+      "path": "results/v2_gbnf_runtime_audit.json",
+      "exists": true,
+      "bytes": 11321,
+      "sha256": "46190949c2e54d95cea0c05935b695626198e936f8278f98e46f15f2839f8b2c"
+    },
+    {
+      "path": "results/v2_catalog_provenance_audit.json",
+      "exists": true,
+      "bytes": 9844,
+      "sha256": "3af901c5eaea6f404ad4a87d2f160022c2ad9d6a8ebcb584dee2589186a072a4"
+    },
+    {
+      "path": "results/v2_latency_memory_profile.json",
+      "exists": true,
+      "bytes": 10180,
+      "sha256": "258dc423ed84fd8aefa44862fa2c8339a2fe54db472d1035b633445baf7f86e4"
+    },
+    {
+      "path": "paper/f3_tax_arxiv_manuscript.tex",
+      "exists": true,
+      "bytes": 62140,
+      "sha256": "24b3caf86b4ab700a4c51c76e418e9d046d7dce9bc192372434fad6aa857b8b9"
+    },
+    {
+      "path": "paper/f3_tax_arxiv_manuscript.pdf",
+      "exists": true,
+      "bytes": 199241,
+      "sha256": "985786e349c4be3b1e4626ab72f67b3fcda24282272131443a347f861ece87d2"
+    },
+    {
+      "path": "paper/f3_tax_arxiv_rc.tar.gz",
+      "exists": true,
+      "bytes": 23533,
+      "sha256": "ac01241bf1676482f14069e2f3065ab2f5234262646bb443063ebc7a7e9e3cfb"
+    },
+    {
+      "path": "requirements-lock.txt",
+      "exists": true,
+      "bytes": 658,
+      "sha256": "43a0e5849d8c16b77e541eb45027612725d19f6806d628529e3567a0540424db"
+    },
+    {
+      "path": "src/nfe_ingestion.py",
+      "exists": true,
+      "bytes": 30381,
+      "sha256": "c9d65942d1dfd023c2725a34f7a3723124c03aa24fb8c197be796eda6644232c"
+    },
+    {
+      "path": "src/symbolic_engine.py",
+      "exists": true,
+      "bytes": 71267,
+      "sha256": "a933775907afda7244e07c2c10803f425d4b801ac3d2b21f25add044680a93b5"
+    },
+    {
+      "path": "src/neuro_router.py",
+      "exists": true,
+      "bytes": 51555,
+      "sha256": "9290432c924589585d421496546a81ed6d1f14592d04a42aefe9c8caad18551e"
+    },
+    {
+      "path": "tests/test_f3_tax.py",
+      "exists": true,
+      "bytes": 21603,
+      "sha256": "9fa35871b2e4445ad84008614ee7036d2adef26f4e96945526f40f661336e318"
+    },
+    {
+      "path": "benchmarks/reprocess_and_evaluate_v2.py",
+      "exists": true,
+      "bytes": 36477,
+      "sha256": "9344dab0fd4a2dacf8cab6b27e97624e528f35f7e45b50f6f7e053d7cce54747"
+    },
+    {
+      "path": "benchmarks/run_lexical_baseline.py",
+      "exists": true,
+      "bytes": 15353,
+      "sha256": "fdfb6aebfd21af71d289b3dc2b7ac10ba674bdba8257926f4a24fc8900271f05"
+    },
+    {
+      "path": "benchmarks/audit_gbnf_runtime.py",
+      "exists": true,
+      "bytes": 14469,
+      "sha256": "13cc83281203fa5cb9d6796ce3f10b1a1260a5d0b4745b11eed31bb4339d4a75"
+    },
+    {
+      "path": "benchmarks/audit_catalog_and_labels.py",
+      "exists": true,
+      "bytes": 11619,
+      "sha256": "6766c4bd20e6b41f4800b22d5dcf18c42d90caf68bebf32481f92c66306001a7"
+    },
+    {
+      "path": "benchmarks/profile_stages_and_rss.py",
+      "exists": true,
+      "bytes": 21269,
+      "sha256": "47b0463333e24df519c5e4471e1a31403b4d595a8bbcc6a19238c2da518600b7"
+    },
+    {
+      "path": "LIMITATIONS.md",
+      "exists": true,
+      "bytes": 5926,
+      "sha256": "27ffe0e7fa2701724bf60ba5fc50c80af0dc0ff2b51069dd7c002bb2a7be9aa0"
+    },
+    {
+      "path": "REPRODUCIBILITY.md",
+      "exists": true,
+      "bytes": 5646,
+      "sha256": "7af4c43147409f4647f3377f1157c1e34a1ecc5f8e906ac74a6eac21fd2ddaa9"
+    },
+    {
+      "path": "README.md",
+      "exists": true,
+      "bytes": 7882,
+      "sha256": "2a56dea152cafb611cdc982e5c2f1837f20ce92c0d7359e62c028c6ef11f5e19"
+    },
+    {
+      "path": "CITATION.cff",
+      "exists": true,
+      "bytes": 1923,
+      "sha256": "e495918575ad15e29a0c38d7854e7b89fd533d999f483186f2a72c41fddd2595"
+    }
+  ]
+}

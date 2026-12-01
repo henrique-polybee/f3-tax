@@ -1,125 +1,135 @@
-# Reproducibility Guide — F3-Tax
+# Reproducibility Guide — F3-Tax (arXiv Release Candidate)
 
-This document specifies the exact software environment, data generation procedure,
-and execution commands required to reproduce all empirical results reported in the
-F3-Tax manuscript (`paper/f3_tax_arxiv_manuscript.tex`).
+This document specifies the exact software dependencies, immutable model revision and
+SHA-256 digest, cryptographic artifact manifest, runtime configuration, and commands
+required to reproduce every empirical table and audit claim in
+`paper/f3_tax_arxiv_manuscript.tex`.
 
-## 1. Reference Hardware & Runtime Environment
+## 1. Experimental Hardware & Software Environment
 
-All baseline and ablation benchmarks were executed on a commodity CPU-only edge workstation:
+All benchmarks, runtime audits, and live RSS measurements were executed on a commodity
+CPU-only workstation:
 
-- **CPU:** Intel Core i7 (11th Generation), 4 physical cores / 8 logical threads (`n_gpu_layers=0`)
+- **CPU:** Intel Core i7 (11th Gen, `Intel64 Family 6 Model 140 Stepping 1`), 4 physical cores / 8 logical threads (`n_gpu_layers=0`)
 - **System RAM:** 16 GB (15.79 GB usable)
-- **OS:** Windows 11 (x86_64) — all scripts are cross-platform (Linux / macOS / Windows)
-- **Python:** 3.10+ (tested on Python 3.12/3.13)
-- **Quantized SLM:** `Qwen2.5-3B-Instruct-Q4_K_M.gguf` (`Qwen/Qwen2.5-3B-Instruct-GGUF`, ~2.10 GB on disk)
-- **Decoding Parameters:** `temperature=0.0`, `top_p=1.0`, `n_ctx=1536`, `n_batch=256`, `max_tokens=160`, `use_mmap=True`, `n_gpu_layers=0`
+- **OS:** Windows 11 (`Windows-11-10.0.26200-SP0`, x86_64)
+- **Python:** `3.14.0`
+- **SQLite:** `3.50.4` (with FTS5 enabled)
+- **Exact Dependencies:** Pinned in [`requirements-lock.txt`](requirements-lock.txt):
+  - `llama_cpp_python==0.3.38`
+  - `lxml==6.2.1`
+  - `pydantic==2.12.4` (`pydantic_core==2.41.5`)
+  - `psutil==7.2.2`
+  - `huggingface_hub==1.11.0`
+  - `numpy==2.3.5`
+  - `pytest==9.0.1`
+  - `pypdf==6.4.1`
 
-## 2. Environment Setup
+## 2. Immutable Model Artifact & Runtime Configuration
+
+- **HuggingFace Repository:** `Qwen/Qwen2.5-3B-Instruct-GGUF`
+- **Immutable Commit Revision:** `7dabda4d13d513e3e842b20f0d435c732f172cbe`
+- **GGUF File:** `qwen2.5-3b-instruct-q4_k_m.gguf` (`2,104,932,768` bytes)
+- **GGUF SHA-256:** `626b4a6678b86442240e33df819e00132d3ba7dddfe1cdc4fbb18e0a9615c62d`
+- **llama.cpp Runtime Configuration:**
+  - `n_gpu_layers=0` (strictly CPU-only)
+  - `n_ctx=1536`, `n_batch=256`, `max_tokens=160`
+  - `n_threads=4`, `n_threads_batch=8`
+  - `temperature=0.0`, `top_p=1.0`, `seed=42`
+  - `use_mmap=True`, `use_mlock=False`
+- **GBNF Compilation:** `LlamaGrammar.from_json_schema(...)` over `TaxSemanticOutput`
+  (compiled GBNF SHA-256: `5e4f70dffafb027b048b1820c51ce6556fe287b1707bcc1bc7952d4d69a1dae9`,
+  logged verbatim in `results/v2_gbnf_runtime_audit.json`).
+- **Retrieval `top_k` Alignment Note:** `benchmarks/run_semantic_ablation.py` queried
+  `lookup_with_fts5_fallback(..., top_k=3)`, whereas `src/neuro_router.py:process_nfe_batch`
+  queries `top_k=5`; in both cases `build_rag_validation_prompt` injects at most
+  `candidates[:3]` into the prompt. Both `top_k=3` and `top_k=5` latencies are profiled
+  separately in `results/v2_latency_memory_profile.json`.
+
+## 3. Environment Setup
 
 ```bash
 git clone https://github.com/henrique-polybee/f3-tax.git
 cd f3-tax
+git checkout review/major-revision
 
-pip install lxml pydantic psutil huggingface-hub pytest
-pip install llama-cpp-python \
+# Install exact pinned CPU dependencies
+pip install lxml==6.2.1 pydantic==2.12.4 psutil==7.2.2 huggingface_hub==1.11.0 numpy==2.3.5 pytest==9.0.1 pypdf==6.4.1
+pip install llama-cpp-python==0.3.38 \
   --only-binary=llama-cpp-python \
   --extra-index-url https://abetlen.github.io/llama-cpp-python/whl/cpu
 ```
 
-## 3. Repository Structure
+## 4. Exact Reproduction Commands
 
-```text
-F3-Tax/
-├── src/
-│   ├── __init__.py
-│   ├── nfe_ingestion.py          # Streaming lxml.iterparse + tracemalloc & psutil RSS profiling
-│   ├── symbolic_engine.py        # SQLite TIPI v2026 (exact + FTS5/BM25) + TaxSimulationProfile Decimal engine
-│   └── neuro_router.py           # CPU-only Qwen2.5-3B router with Grammar-Constrained Decoding (GBNF)
-├── data/
-│   ├── build_datasets.py         # Deterministic builder for TIPI SQLite DB and 300-case benchmark
-│   ├── tipi_official_v2026.sqlite# Versioned SQLite TIPI catalog (WITHOUT ROWID + FTS5/BM25)
-│   └── benchmark_300_cases.json  # 300-case stratified NF-e audit benchmark
-├── benchmarks/
-│   └── run_semantic_ablation.py  # 4-configuration ablation runner (A, B, C, D) over 300 cases
-├── results/
-│   ├── ablation_metrics.csv      # Aggregate metrics for configurations A/B/C/D
-│   └── lxml_benchmark_results.json # Dual Python Heap + Native RSS ingestion profile
-├── tests/
-│   └── test_f3_tax.py            # Automated unit and invariant tests (pytest)
-├── paper/
-│   └── f3_tax_arxiv_manuscript.tex # arXiv LaTeX manuscript
-├── docs/
-│   └── ARCHITECTURE.md           # Technical architecture and data contracts
-├── LICENSE
-├── CITATION.cff
-├── LIMITATIONS.md
-├── REPRODUCIBILITY.md
-└── README.md
-```
+### Step 4.1: Verify Original Artifact Integrity & Run Automated Test Suite
 
-## 4. Step-by-Step Verification & Benchmark Execution
-
-### Step 4.1: Verify Deterministic Artifacts (TIPI SQLite + 300-Case Dataset)
-
-The pre-generated artifacts live in `data/tipi_official_v2026.sqlite` and
-`data/benchmark_300_cases.json`. To regenerate them deterministically from scratch:
+Verifies SHA-256 integrity of all preserved `8ecb33a` artifacts and tests all hardened
+guardrails, catalog-membership checks, error states, and anti-float invariants:
 
 ```bash
-python data/build_datasets.py
+python -m pytest -v tests/
 ```
 
-### Step 4.2: Run Unit & Invariant Tests
+### Step 4.2: Reproduce v2 Deterministic Reprocessing, Decision Matrices, CIs & Paired Tests
 
-Validates XML pruning, TIPI vigencia metadata, FTS5/BM25 fallback on unknown NCMs,
-anti-float `TypeError` guards, `TaxSimulationProfile` parameterization, strict
-`^[0-9]{8}$` NCM regex validation, identical-NCM correction blocking, and abstention
-enforcement (`needs_human_review=True`):
+Deterministically reprocesses the preserved 1,200 raw model outputs in
+`results/ablation_predictions.jsonl` (SHA-256 `e84925008731430996f2eee1a8ee3211aa0d4e5434a7a5075ef96d64fd193186`)
+without modifying prompts, retrieval, or weights:
 
 ```bash
-pytest -v tests/
+python benchmarks/reprocess_and_evaluate_v2.py
 ```
 
-### Step 4.3: Run Ingestion Dual-Memory Benchmark (`tracemalloc` + `psutil` RSS)
+Outputs: `results/v2_reprocessed_predictions.jsonl`, `results/v2_reprocessed_metrics.json`,
+`results/v2_reprocessed_metrics.csv`.
 
-Profiles both Python heap allocations (`tracemalloc`) and native OS process memory
-(`psutil` RSS, capturing `libxml2` C allocations) across 50, 250, and 1,000 synthetic
-NF-e XML files (1,250 to 25,000 items):
+### Step 4.3: Reproduce Independent SQLite FTS5/BM25 Lexical Baseline & Catalog Audit
+
+```bash
+python benchmarks/run_lexical_baseline.py
+python benchmarks/audit_catalog_and_labels.py
+```
+
+Outputs: `results/v2_lexical_baseline_metrics.json`,
+`results/v2_lexical_baseline_predictions.jsonl`, `results/v2_catalog_provenance_audit.json`.
+
+### Step 4.4: Reproduce GBNF Compilation & Live Runtime Enforcement Audit
+
+```bash
+python benchmarks/audit_gbnf_runtime.py
+```
+
+Output: `results/v2_gbnf_runtime_audit.json`.
+
+### Step 4.5: Reproduce Separated Stage Latency & Full Neural Execution RSS Profile
+
+```bash
+python benchmarks/profile_stages_and_rss.py
+```
+
+Output: `results/v2_latency_memory_profile.json`.
+
+### Step 4.6: Optional Full Re-Run of the 1,200-Inference Ablation or Ingestion Benchmark
+
+The preserved artifacts from commit `8ecb33a` (`results/ablation_predictions.jsonl`,
+`results/ablation_metrics.csv`, `results/lxml_benchmark_results.json`) are kept intact
+for auditability. To execute a fresh controlled run into separate paths:
 
 ```bash
 python src/nfe_ingestion.py
+python benchmarks/run_semantic_ablation.py --no-resume
 ```
 
-### Step 4.4: Run Symbolic Latency & Exact Decimal Arithmetic Benchmark
+## 5. Artifact Hash Manifest & Determinism Caveat
 
-Profiles 10,000 indexed SQLite lookups, FTS5/BM25 fallback queries, and 10,000 exact
-`decimal.Decimal` calculations under `ILLUSTRATIVE_IVA_DUAL_PROFILE`:
-
-```bash
-python src/symbolic_engine.py
-```
-
-### Step 4.5: Run the 300-Case Semantic Ablation Study (Configs A, B, C, D)
-
-Executes all 300 stratified benchmark cases across:
-- **Config A:** Qwen2.5-3B baseline (no RAG, no GBNF)
-- **Config B:** Qwen2.5-3B + SQLite TIPI RAG (exact + FTS5/BM25 fallback, no GBNF)
-- **Config C:** Qwen2.5-3B + Grammar-Constrained Decoding (GBNF, no RAG)
-- **Config D:** Full F3-Tax (Qwen2.5-3B + SQLite TIPI RAG + GBNF + abstention guards)
-
-```bash
-python benchmarks/run_semantic_ablation.py
-```
-
-Outputs are written atomically to `results/ablation_metrics.csv` (summary table) and
-`results/ablation_predictions.jsonl` (per-case audit logs with resumable checkpointing).
-
-## 5. Determinism & Reporting Integrity
-
-- Greedy decoding (`temperature=0.0`, `top_p=1.0`, fixed `seed=42`) is enforced across all
-  ablation runs.
-- Raw LLM strings are logged prior to any post-processing so that both **raw** and
-  **post-processed** JSON schema validity rates are transparently audited.
-- No benchmark result is modified retrospectively; any discrepancy caused by CPU
-  architecture, BLAS/AVX instruction sets, or `llama-cpp-python` version should be
-  documented alongside hardware metadata.
+- Complete SHA-256 digests for both the preserved `8ecb33a` originals and all v2
+  remediation artifacts are recorded in [`results/hashes_manifest.json`](results/hashes_manifest.json).
+- **No Universal Hardware Determinism Guarantee:** Although greedy decoding
+  (`temperature=0.0`, `top_p=1.0`, `seed=42`) yields deterministic outputs on a fixed
+  machine and binary build, floating-point accumulation order differences across CPU
+  architectures (x86_64 AVX2/AVX-512 vs. ARM64 NEON), BLAS/OpenMP backends, and
+  `llama-cpp-python` versions can cause minor token-level divergence on different hardware.
+  Accordingly, deterministic reprocessing (`reprocess_and_evaluate_v2.py`) is fully
+  bit-for-bit reproducible everywhere, whereas live neural re-execution is reproducible
+  only up to hardware/kernel numerical tolerance.

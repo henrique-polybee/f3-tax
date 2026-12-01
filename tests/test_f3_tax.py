@@ -1,7 +1,8 @@
-"""Testes automatizados de unidade e invariantes arquiteturais do F3-Tax."""
+"""Testes automatizados de unidade, guardrails, estados de erro e invariantes do F3-Tax."""
 
 from __future__ import annotations
 
+import hashlib
 import json
 import sys
 from decimal import Decimal
@@ -15,19 +16,45 @@ SRC_DIR = REPO_ROOT / "src"
 if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
-from nfe_ingestion import run_ingestion_memory_benchmark  # noqa: E402
+from nfe_ingestion import NFeBatchItem, NFeItem, run_ingestion_memory_benchmark  # noqa: E402
 from neuro_router import (  # noqa: E402
     TaxSemanticOutput,
+    check_input_sufficiency,
     enforce_abstention_and_ncm_guards,
+    enforce_abstention_and_ncm_guards_detailed,
+    evaluate_raw_output_with_guards,
 )
 from symbolic_engine import (  # noqa: E402
     CbsIbsCalculator,
     DEFAULT_TIPI_DB_PATH,
+    FinalTaxDatabaseRecord,
     ILLUSTRATIVE_IVA_DUAL_PROFILE,
     ILLUSTRATIVE_TRANSITION_2026_PROFILE,
     NcmLookupService,
     TaxSimulationProfile,
+    assemble_final_db_record,
 )
+
+
+def _sample_batch_item(xprod: str = "REFRIG COCA COLA PET 2L", ncm: str = "87083090") -> NFeBatchItem:
+    return NFeBatchItem(
+        chNFe="352611123456780001995500100000000110000000019",
+        nNF="1",
+        emit_uf="SP",
+        dest_uf="SP",
+        natOp="VENDA DE MERCADORIA",
+        tpNF="1",
+        item=NFeItem(
+            nItem=1,
+            cProd="SKU-001",
+            xProd=xprod,
+            NCM=ncm,
+            CFOP="5102",
+            qCom=Decimal("1.0000"),
+            vProd=Decimal("100.00"),
+        ),
+        source_file="unit_test.xml",
+    )
 
 
 def test_tax_simulation_profile_parameterized_and_anti_float() -> None:
@@ -56,18 +83,29 @@ def test_tax_simulation_profile_parameterized_and_anti_float() -> None:
 
 
 def test_tipi_v2026_vigencia_and_fts5_bm25_fallback() -> None:
-    """tipi_official_v2026.sqlite contém vigência e aciona fallback FTS5/BM25 em NCM inexistente."""
+    """tipi_official_v2026.sqlite contém 81 NCMs em 21 capítulos, vigência e fallback FTS5/BM25."""
     assert DEFAULT_TIPI_DB_PATH.is_file(), "tipi_official_v2026.sqlite deve existir em data/"
 
     with NcmLookupService(db_path=DEFAULT_TIPI_DB_PATH) as svc:
-        assert svc.count() >= 70
+        assert svc.count() == 81
+        active_ncms = svc.get_active_ncm_set()
+        assert len(active_ncms) == 81
+        chapters = {c[:2] for c in active_ncms}
+        assert len(chapters) == 21
+
         entry = svc.get_entry("84713012")
         assert entry is not None
         assert entry.vigencia_inicio == "2026-01-01"
         assert entry.tipi_version.startswith("TIPI_2026")
         assert entry.is_active is True
 
-        # Fallback FTS5 (BM25) em NCM inventado
+        # Diferencia presença no subconjunto experimental de inexistência na TIPI oficial
+        assert svc.verify_ncm_in_experimental_catalog("84713012") == "IN_EXPERIMENTAL_CATALOG"
+        assert svc.verify_ncm_in_experimental_catalog("51021000") == "NOT_IN_EXPERIMENTAL_CATALOG"
+        assert svc.verify_ncm_in_experimental_catalog("5102") == "NOT_VERIFIABLE"
+        assert svc.verify_ncm_in_experimental_catalog(None) == "NOT_APPLICABLE"
+
+        # Fallback FTS5 (BM25) em NCM ausente do subconjunto
         fallback = svc.lookup_with_fts5_fallback(
             "22029988",
             "REFRIG COCA COLA PET 2L FD C/6 UN",
@@ -75,11 +113,13 @@ def test_tipi_v2026_vigencia_and_fts5_bm25_fallback() -> None:
         )
         assert fallback.found_exact is False
         assert fallback.fts5_fallback_triggered is True
+        assert fallback.catalog_scope == "CURATED_EXPERIMENTAL_SUBSET"
+        assert fallback.catalog_verification_status == "NOT_IN_EXPERIMENTAL_CATALOG"
         assert any(c["ncm"] == "22021000" for c in fallback.candidates)
 
 
 def test_tax_semantic_output_strict_regex_abstention_and_identical_ncm_block() -> None:
-    """Valida regex ^[0-9]{8}$, abstenção obrigatória e bloqueio de correção idêntica."""
+    """Valida regex ^[0-9]{8}$, abstenção obrigatória, incoerência sem correção e bloqueio idêntico."""
     # Válido: coerente
     ok_coh = TaxSemanticOutput.model_validate(
         {
@@ -93,7 +133,7 @@ def test_tax_semantic_output_strict_regex_abstention_and_identical_ncm_block() -
     )
     assert ok_coh.corrected_ncm is None
 
-    # Bloqueia NCM fora de ^[0-9]{8}$ (ex.: 10 dígitos ou pontos)
+    # Bloqueia NCM fora de ^[0-9]{8}$ (ex.: pontos)
     with pytest.raises(ValidationError):
         TaxSemanticOutput.model_validate(
             {
@@ -132,6 +172,19 @@ def test_tax_semantic_output_strict_regex_abstention_and_identical_ncm_block() -
             context={"original_ncm": "87083090"},
         )
 
+    # Invariante obrigatória: is_ncm_coherent=False e corrected_ncm=None exige needs_human_review=True
+    with pytest.raises(ValidationError):
+        TaxSemanticOutput.model_validate(
+            {
+                "clean_description": "Macarrão espaguete 500g",
+                "is_ncm_coherent": False,
+                "needs_human_review": False,
+                "corrected_ncm": None,
+                "reasoning": "Incoerente sem código substituto.",
+            },
+            context={"original_ncm": "19021900"},
+        )
+
     # Guardrail runtime converte correção idêntica em abstenção segura
     safe_out, triggered = enforce_abstention_and_ncm_guards(
         {
@@ -146,6 +199,295 @@ def test_tax_semantic_output_strict_regex_abstention_and_identical_ncm_block() -
     assert triggered is True
     assert safe_out.needs_human_review is True
     assert safe_out.corrected_ncm is None
+
+
+def test_incoherent_without_correction_forced_to_human_review_and_blocks_corrected_status() -> None:
+    """Incoerente com corrected_ncm=None nunca recebe CORRECTED e sempre implica revisão humana."""
+    payload = {
+        "clean_description": "Dipirona 500mg",
+        "is_ncm_coherent": False,
+        "needs_human_review": False,
+        "corrected_ncm": None,
+        "reasoning": "Sem código alternativo.",
+    }
+    guarded, triggered, reasons, _ = enforce_abstention_and_ncm_guards_detailed(
+        payload,
+        original_ncm="30049099",
+        catalog_ncms={"30049099"},
+    )
+    assert triggered is True
+    assert guarded.needs_human_review is True
+    assert guarded.corrected_ncm is None
+    assert "INCOHERENT_WITHOUT_CORRECTION_FORCED_REVIEW" in reasons
+
+    # CbsIbsCalculator rejeita estado incoerente sem código corrigido quando needs_human_review=False
+    calc = CbsIbsCalculator(profile=ILLUSTRATIVE_IVA_DUAL_PROFILE)
+    with pytest.raises(ValueError):
+        calc.calculate_from_slm_output(
+            original_ncm="30049099",
+            is_ncm_coherent=False,
+            needs_human_review=False,
+            corrected_ncm=None,
+            product_value=Decimal("100.00"),
+        )
+
+    # assemble_final_db_record jamais produz CORRECTED sem corrected_ncm
+    batch_item = _sample_batch_item(xprod="DIPIRONA 500MG", ncm="30049099")
+    with pytest.raises(ValueError):
+        assemble_final_db_record(
+            batch_item,
+            tipi_official_description="Outros medicamentos",
+            clean_description="Dipirona 500mg",
+            is_ncm_coherent=False,
+            needs_human_review=False,
+            corrected_ncm=None,
+            reasoning="Sem código.",
+            calculation=None,
+            catalog_verification_status="IN_EXPERIMENTAL_CATALOG",
+        )
+
+
+def test_catalog_membership_validation_routes_unverifiable_codes_to_review() -> None:
+    """Códigos fora do subconjunto experimental ou não verificáveis vão para revisão humana."""
+    with NcmLookupService(db_path=DEFAULT_TIPI_DB_PATH) as svc:
+        catalog_ncms = svc.get_active_ncm_set()
+
+    # Caso F3T-006 (GBNF gerou '51021000', ausente do catálogo experimental de 81 NCMs)
+    raw_f3t006 = json.dumps(
+        {
+            "clean_description": "Mouse gamer com fio HYPERX Pulsefire 6200dpi",
+            "is_ncm_coherent": False,
+            "needs_human_review": False,
+            "corrected_ncm": "51021000",
+            "reasoning": "Mouse gamer não corresponde ao NCM 84716053.",
+        }
+    )
+    outcome = evaluate_raw_output_with_guards(
+        raw_f3t006,
+        original_ncm="84716053",
+        product_description="MOUSE GAMER COM FIO HYPERX PULSEFIRE 6200DPI",
+        catalog_ncms=catalog_ncms,
+        require_catalog_verification=True,
+    )
+    assert outcome.raw_contract_valid is False
+    assert outcome.postprocessed_valid is True
+    assert outcome.guard_triggered is True
+    assert outcome.audit_status == "ABSTAINED_HUMAN_REVIEW"
+    assert outcome.catalog_verification_status == "NOT_IN_EXPERIMENTAL_CATALOG"
+    assert "PROPOSED_NCM_NOT_IN_EXPERIMENTAL_CATALOG" in outcome.guard_reasons
+    assert outcome.semantic_audit is not None
+    assert outcome.semantic_audit.needs_human_review is True
+    assert outcome.semantic_audit.corrected_ncm is None
+
+    # Sem catálogo disponível e verificação exigida -> não verificável -> revisão humana
+    raw_valid_code = json.dumps(
+        {
+            "clean_description": "Refrigerante Coca-Cola PET 2L",
+            "is_ncm_coherent": False,
+            "needs_human_review": False,
+            "corrected_ncm": "22021000",
+            "reasoning": "Refrigerante corresponde a 22021000.",
+        }
+    )
+    unverifiable = evaluate_raw_output_with_guards(
+        raw_valid_code,
+        original_ncm="87083090",
+        product_description="REFRIG COCA COLA PET 2L",
+        catalog_ncms=None,
+        require_catalog_verification=True,
+    )
+    assert unverifiable.audit_status == "ABSTAINED_HUMAN_REVIEW"
+    assert unverifiable.catalog_verification_status == "NOT_VERIFIABLE"
+    assert "PROPOSED_NCM_UNVERIFIABLE_NO_CATALOG" in unverifiable.guard_reasons
+
+    # Com catálogo disponível e código presente -> CORRECTED (mas ainda UNVALIDATED_PROPOSAL)
+    verified = evaluate_raw_output_with_guards(
+        raw_valid_code,
+        original_ncm="87083090",
+        product_description="REFRIG COCA COLA PET 2L",
+        catalog_ncms=catalog_ncms,
+        require_catalog_verification=True,
+    )
+    assert verified.raw_contract_valid is True
+    assert verified.audit_status == "CORRECTED"
+    assert verified.catalog_verification_status == "IN_EXPERIMENTAL_CATALOG"
+    assert verified.semantic_audit is not None
+    assert verified.semantic_audit.corrected_ncm == "22021000"
+
+
+def test_error_states_inference_truncation_invalid_json_and_insufficient_input() -> None:
+    """Trata explicitamente falhas de inferência, truncamento, JSON inválido e entradas insuficientes."""
+    catalog = {"22021000", "87083090"}
+
+    # 1) Entrada insuficiente
+    assert check_input_sufficiency("   ", "87083090") is not None
+    assert check_input_sufficiency("12", "87083090") is not None
+    assert check_input_sufficiency("REFRIGERANTE 2L", "") is not None
+    out_insuff = evaluate_raw_output_with_guards(
+        "{}",
+        original_ncm="87083090",
+        product_description="99",
+        catalog_ncms=catalog,
+    )
+    assert out_insuff.audit_status == "INSUFFICIENT_INPUT_ERROR"
+    assert out_insuff.error_code == "INSUFFICIENT_INPUT"
+    assert out_insuff.semantic_audit is None
+
+    # 2) Falha de inferência (exceção do runtime)
+    out_inf_exc = evaluate_raw_output_with_guards(
+        None,
+        original_ncm="87083090",
+        product_description="REFRIG COCA COLA 2L",
+        catalog_ncms=catalog,
+        inference_exception=RuntimeError("llama.cpp crash"),
+    )
+    assert out_inf_exc.audit_status == "INFERENCE_ERROR"
+    assert out_inf_exc.error_code == "INFERENCE_FAILURE"
+
+    # 3) Resposta vazia
+    out_empty = evaluate_raw_output_with_guards(
+        "   ",
+        original_ncm="87083090",
+        product_description="REFRIG COCA COLA 2L",
+        catalog_ncms=catalog,
+    )
+    assert out_empty.audit_status == "INFERENCE_ERROR"
+    assert out_empty.error_code == "EMPTY_RESPONSE"
+
+    # 4) Truncamento (finish_reason='length' ou JSON inacabado)
+    out_trunc = evaluate_raw_output_with_guards(
+        '{"clean_description":"Refrigerante","is_ncm_coherent":false,"reasoning":"Cortad',
+        original_ncm="87083090",
+        product_description="REFRIG COCA COLA 2L",
+        catalog_ncms=catalog,
+        finish_reason="length",
+    )
+    assert out_trunc.audit_status == "INVALID_OUTPUT_ERROR"
+    assert out_trunc.error_code == "OUTPUT_TRUNCATED"
+
+    # 5) JSON inválido (texto livre sem objeto JSON)
+    out_bad_json = evaluate_raw_output_with_guards(
+        "Não consegui classificar este produto.",
+        original_ncm="87083090",
+        product_description="REFRIG COCA COLA 2L",
+        catalog_ncms=catalog,
+    )
+    assert out_bad_json.audit_status == "INVALID_OUTPUT_ERROR"
+    assert out_bad_json.error_code == "INVALID_JSON"
+
+    # 6) JSON sintaticamente válido, mas faltando chaves obrigatórias
+    out_missing_keys = evaluate_raw_output_with_guards(
+        '{"clean_description": "Refri"}',
+        original_ncm="87083090",
+        product_description="REFRIG COCA COLA 2L",
+        catalog_ncms=catalog,
+    )
+    assert out_missing_keys.audit_status == "INVALID_OUTPUT_ERROR"
+    assert out_missing_keys.error_code == "SCHEMA_VIOLATION"
+
+
+def test_final_db_record_never_claims_legal_validation_and_withholds_abstained_simulation() -> None:
+    """Códigos propostos, abstidos ou em erro jamais são marcados como juridicamente validados."""
+    calc = CbsIbsCalculator(profile=ILLUSTRATIVE_IVA_DUAL_PROFILE)
+    item = _sample_batch_item()
+
+    # 1) Proposta de correção (CORRECTED)
+    tax_res = calc.calculate_from_slm_output(
+        original_ncm=item.item.NCM,
+        is_ncm_coherent=False,
+        needs_human_review=False,
+        corrected_ncm="22021000",
+        product_value=item.item.vProd,
+    )
+    assert tax_res is not None
+    rec_corr = assemble_final_db_record(
+        item,
+        tipi_official_description="Freios automotivos",
+        clean_description="Refrigerante Coca-Cola PET 2L",
+        is_ncm_coherent=False,
+        needs_human_review=False,
+        corrected_ncm="22021000",
+        reasoning="Produto é refrigerante (22021000).",
+        calculation=tax_res,
+        catalog_verification_status="IN_EXPERIMENTAL_CATALOG",
+    )
+    assert rec_corr.audit_status == "CORRECTED"
+    assert rec_corr.proposed_ncm == "22021000"
+    assert rec_corr.legal_validation_status == "UNVALIDATED_PROPOSAL"
+    assert not hasattr(rec_corr, "validated_ncm")
+
+    # 2) Abstenção (ABSTAINED_HUMAN_REVIEW) retém simulação e zera proposed_ncm
+    tax_abst = calc.calculate_from_slm_output(
+        original_ncm=item.item.NCM,
+        is_ncm_coherent=False,
+        needs_human_review=True,
+        corrected_ncm=None,
+        product_value=item.item.vProd,
+    )
+    assert tax_abst is None
+    rec_abst = assemble_final_db_record(
+        item,
+        tipi_official_description="Freios automotivos",
+        clean_description="Item genérico",
+        is_ncm_coherent=False,
+        needs_human_review=True,
+        corrected_ncm=None,
+        reasoning="Descrição insuficiente; revisão humana.",
+        calculation=tax_abst,
+        catalog_verification_status="IN_EXPERIMENTAL_CATALOG",
+    )
+    assert rec_abst.audit_status == "ABSTAINED_HUMAN_REVIEW"
+    assert rec_abst.proposed_ncm is None
+    assert rec_abst.effective_simulation_ncm is None
+    assert rec_abst.cbs_amount is None
+    assert rec_abst.legal_validation_status == "REQUIRES_HUMAN_ACCOUNTANT_REVIEW"
+
+    # 3) Estado de erro explícito
+    rec_err = assemble_final_db_record(
+        item,
+        tipi_official_description="Freios automotivos",
+        clean_description=item.item.xProd,
+        is_ncm_coherent=None,
+        needs_human_review=True,
+        corrected_ncm=None,
+        reasoning="Resposta truncada pelo runtime.",
+        calculation=None,
+        catalog_verification_status="NOT_APPLICABLE",
+        error_status="INVALID_OUTPUT_ERROR",
+        error_code="OUTPUT_TRUNCATED",
+        guard_reasons=["OUTPUT_TRUNCATED"],
+    )
+    assert rec_err.audit_status == "INVALID_OUTPUT_ERROR"
+    assert rec_err.error_code == "OUTPUT_TRUNCATED"
+    assert rec_err.needs_human_review is True
+    assert rec_err.proposed_ncm is None
+    assert rec_err.legal_validation_status == "ERROR_UNVERIFIED"
+
+    # 4) Validador do modelo bloqueia criação direta de CORRECTED sem proposed_ncm
+    with pytest.raises(ValidationError):
+        FinalTaxDatabaseRecord(
+            chNFe=item.chNFe,
+            nNF=item.nNF,
+            nItem=1,
+            cProd="SKU-001",
+            cfop="5102",
+            emit_uf="SP",
+            dest_uf="SP",
+            quantity=Decimal("1"),
+            original_description="REFRIG",
+            clean_description="Refrigerante",
+            original_ncm="87083090",
+            tipi_official_description="Freios",
+            is_ncm_coherent=False,
+            needs_human_review=False,
+            audit_status="CORRECTED",
+            proposed_ncm=None,
+            effective_simulation_ncm=None,
+            catalog_verification_status="IN_EXPERIMENTAL_CATALOG",
+            legal_validation_status="UNVALIDATED_PROPOSAL",
+            reasoning="Inválido.",
+            base_value=Decimal("100.00"),
+        )
 
 
 def test_no_metaplasticity_terminology_in_source() -> None:
@@ -188,3 +530,18 @@ def test_nfe_ingestion_dual_memory_measurement() -> None:
         assert t["python_heap_peak_kib"] > 0
         assert t["native_rss_peak_mib"] > 0
         assert "native_rss_delta_peak_mib" in t
+
+
+def test_original_8ecb33a_artifacts_preserved_intact() -> None:
+    """Garante que os artefatos originais do commit 8ecb33a não foram sobrescritos."""
+    expected_hashes = {
+        "results/ablation_predictions.jsonl": "e84925008731430996f2eee1a8ee3211aa0d4e5434a7a5075ef96d64fd193186",
+        "results/ablation_metrics.csv": "9df17d96422d32810cd7dd8b7bf2856ce4d3bc5ceb8febea5824aa765e0667d7",
+        "results/lxml_benchmark_results.json": "0e16e233095135e8a8f3b73f2c3f66f732183d0d85b553eaf848e936c37ae1b6",
+        "data/benchmark_300_cases.json": "ff2b9ec3aa2adf7a86e69c036a4ca42fe0fb0c8571d5f700550ffad0a1c9b0c7",
+        "data/tipi_official_v2026.sqlite": "4ab176683cac6e515401fdaff3b66a46b6b82094d6b914739c8116772c763abc",
+    }
+    for rel, expected_sha in expected_hashes.items():
+        path = REPO_ROOT / rel
+        actual_sha = hashlib.sha256(path.read_bytes()).hexdigest()
+        assert actual_sha == expected_sha, f"Artefato original alterado: {rel}"

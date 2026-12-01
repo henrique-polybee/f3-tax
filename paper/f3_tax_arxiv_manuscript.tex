@@ -6,6 +6,7 @@
 \usepackage{lmodern}
 \usepackage[top=2.0cm,bottom=2.2cm,left=1.7cm,right=1.7cm,columnsep=0.6cm]{geometry}
 \usepackage{microtype}
+\emergencystretch=1.5em
 
 % --- Required Scientific Packages ---
 \usepackage{amsmath}
@@ -13,6 +14,7 @@
 \usepackage{graphicx}
 \usepackage{booktabs}
 \usepackage{tabularx}
+\usepackage{multirow}
 \usepackage{xcolor}
 \usepackage{listings}
 \usepackage{tikz}
@@ -43,8 +45,8 @@
   showstringspaces=false,
   columns=flexible,
   keepspaces=true,
-  aboveskip=0.7em,
-  belowskip=0.7em,
+  aboveskip=0.6em,
+  belowskip=0.6em,
   xleftmargin=0.4em,
   xrightmargin=0.4em
 }
@@ -57,9 +59,6 @@
 
 % --- Custom Math Operators ---
 \DeclareMathOperator{\fl}{fl}
-\DeclareMathOperator{\ulp}{ulp}
-\newcommand{\roundbin}{\operatorname{round}_{\mathrm{bin}}}
-\newcommand{\rounddec}{\operatorname{round}_{10}}
 
 % --- Title and Author Metadata (Polybee AI Research Preprint Style) ---
 \title{\textbf{F3-Tax: A Frugal Neuro-Symbolic Architecture for Brazilian Fiscal Invoice Auditing on CPU-Only Edge Devices}}
@@ -68,8 +67,7 @@
   \textbf{Henrique Oliveira\thanks{Corresponding author.}}\\[0.25em]
   Polybee AI Research Laboratory, S\~{a}o Paulo, Brazil\\
   ORCID: \href{https://orcid.org/0009-0004-2730-292X}{0009-0004-2730-292X} \quad|\quad Contact: \href{mailto:henrique@polybee.ai}{\texttt{henrique@polybee.ai}}\\[0.55em]
-  \footnotesize\textbf{Open-Source Code \& Reproducibility Repository:} \url{https://github.com/henrique-polybee/f3-tax}\\
-  \footnotesize\textbf{Zenodo Archival DOI:} \texttt{10.5281/zenodo.XXXXXXX} \textit{(Placeholder -- Archival Minting Pending)}
+  \footnotesize\textbf{Open-Source Code \& Reproducibility Repository:} \url{https://github.com/henrique-polybee/f3-tax}
 }
 
 \date{December 2026}
@@ -82,30 +80,30 @@
 % ABSTRACT
 % ============================================================================
 \begin{abstract}
-Automating fiscal invoice auditing for Brazil's Electronic Invoice (\textit{Nota Fiscal Eletr\^{o}nica}, NF-e) ecosystem---particularly during the transition toward the Dual Value-Added Tax (IVA Dual) introduced by Constitutional Amendment EC~132/2023 and Complementary Law LC~214/2025---presents a severe computational and regulatory challenge for small and medium-sized enterprises (SMEs). While Large Language Models (LLMs) can interpret noisy Enterprise Resource Planning (ERP) product descriptions, purely neural architectures suffer from four deployment blockers on commodity edge hardware: (i)~memory spikes during Document Object Model (DOM) XML parsing, (ii)~heavy reliance on parametric recall across over 10,400 fine-grained \textit{Nomenclatura Comum do Mercosul} (NCM/TIPI) codes, (iii)~non-deterministic output schemas and unsafe overconfident corrections on ambiguous items, and (iv)~rounding drift induced by IEEE~754 binary floating-point arithmetic. In this paper, we present \textbf{F3-Tax}, a frugal, CPU-only neuro-symbolic architecture designed as a \textit{complementary semantic auditing and illustrative simulation layer} alongside the official open-source Tax Calculator of the \textit{Receita Federal do Brasil} (RFB), executing entirely on commodity 16\,GB edge workstations without GPU offloading or external cloud APIs. F3-Tax decouples semantic reasoning from statutory lookup and base-10 arithmetic across three bounded stages: (1)~low-memory overhead $O(1)$ streaming XML ingestion via \texttt{lxml.etree.iterparse} with immediate DOM pruning and dual memory profiling (\texttt{tracemalloc} Python heap plus \texttt{psutil} native process RSS), (2)~local Retrieval-Augmented Generation (RAG) over a versioned SQLite TIPI catalog (\texttt{tipi\_official\_v2026.sqlite}) with temporal vigency metadata and SQLite FTS5 (BM25) candidate fallback paired with Grammar-Constrained Decoding (GBNF) over \texttt{Qwen2.5-3B-Instruct-Q4\_K\_M} enforcing explicit abstention (\texttt{needs\_human\_review}), strict \texttt{\^{}[0-9]\{8\}\$} NCM validation, and identical-code correction blocking, and (3)~a configurable base-10 \texttt{decimal.Decimal} illustrative tax simulation profile (\texttt{TaxSimulationProfile}). On a stratified 300-case NF-e audit benchmark, F3-Tax achieves 100\% Precision on semantic coherence with 91.3\% Exact NCM correction accuracy, compared to just 1.3\% accuracy under a purely parametric baseline, proving that exact regulatory grounding adds virtually zero overhead ($<0.00005\%$) to local edge inference.
+Automating fiscal invoice auditing for Brazil's Electronic Invoice (\textit{Nota Fiscal Eletr\^{o}nica}, NF-e) ecosystem---amid the Dual Value-Added Tax (IVA Dual) transition enacted by Constitutional Amendment EC~132/2023 and Complementary Laws LC~214/2025 and LC~227/2026---poses substantial computational, privacy, and reliability challenges for small and medium-sized enterprises (SMEs). We present \textbf{F3-Tax}, a frugal, CPU-only neuro-symbolic architecture designed strictly as a \textit{complementary semantic auditing and illustrative simulation layer} upstream of the official open-source Tax Calculator of the \textit{Receita Federal do Brasil} (RFB), running on commodity 16\,GB edge workstations without GPU offloading or external cloud APIs. F3-Tax separates responsibilities across four stages: (1)~streaming XML ingestion via \texttt{lxml.etree.iterparse} with backward sibling DOM pruning and dual memory profiling (\texttt{tracemalloc} Python heap plus \texttt{psutil} native RSS), ingesting 25,000 synthetic items in 20.90\,s ($836.0\,\mu\text{s/item}$, $1{,}196.1\,\text{items/s}$) with bounded ingestion memory ($1.0018\times$ RSS growth over a $20\times$ volume increase); (2)~local SQLite Retrieval-Augmented Generation (RAG) with FTS5/BM25 fallback over a \textit{manually curated experimental subset of 81 NCM codes across 21 chapters} ($\approx 0.78\%$ of Brazil's $\approx 10{,}400+$ official TIPI codes); (3)~CPU-only semantic auditing via \texttt{Qwen2.5-3B-Instruct-Q4\_K\_M} (live neural peak RSS $3.31\,\text{GB}$, OS peak working set $3.33\,\text{GB}$) paired with deterministic post-processing guardrails enforcing abstention (\texttt{needs\_human\_review}), catalog membership checks, and explicit error states without ever presenting proposed or abstained codes as legally validated; and (4)~configurable illustrative base-10 \texttt{decimal.Decimal} tax simulation. Across 1,200 controlled inferences (300 stratified cases $\times$ 4 ablation configs), RAG grounding raises exact NCM correction accuracy from 1.25\% (2/160) to 91.25\% (146/160; 95\% cluster-bootstrap CI [86.2\%, 95.6\%], McNemar $p = 8.97 \times 10^{-44}$), with 100\% coherence acceptance precision (39/39 accepted items are truly coherent) but low coherence recall (39.0\%, 39/100) due to conservative abstention and false alarms. Critically, we preserve and analyze two negative/nuanced findings: (i)~runtime-verified Grammar-Constrained Decoding (GBNF) yielded \textit{zero incremental accuracy gain} over unconstrained prompting (299/300 identical raw outputs; identical 91.25\% accuracy) while adding $+1.33\,\text{s}$ median latency ($9.18\,\text{s}$ vs.\ $7.85\,\text{s}$, Wilcoxon $p = 1.42 \times 10^{-40}$); and (ii)~a standalone non-neural SQLite FTS5/BM25 ranker achieves 86.25\% (raw) and 90.62\% (ERP-expanded) top-1 accuracy (97.50\%/99.38\% Recall@3) in $68$--$76\,\mu\text{s}$ on the 160 error cases---confirming that, on a compact 81-code catalog, lexical retrieval drives most exact-code lookup while the neural layer contributes primarily to non-equivalent joint tasks (coherence triage, ambiguity abstention, and text normalization). Deterministic guardrail reprocessing eliminates all 18 inconsistent \texttt{(incoherent, no-review, null)} states and 3 out-of-catalog proposals, raising ambiguous abstention recall from 65.0\% (26/40) to 85.0\% (34/40).
 \end{abstract}
 
-\vspace{0.4em}
-\noindent\textbf{Keywords:} Neuro-Symbolic AI, Edge Computing, Fiscal Invoice Auditing, RAG, SQLite FTS5, Grammar-Constrained Decoding, GBNF, LXML Streaming.
-\vspace{0.6em}
+\vspace{0.35em}
+\noindent\textbf{Keywords:} Neuro-Symbolic AI, Edge Computing, Fiscal Invoice Auditing, SQLite FTS5, BM25, Grammar-Constrained Decoding, GBNF, LXML Streaming, Brazilian Tax Reform.
+\vspace{0.5em}
 
 % ============================================================================
 % I. INTRODUCTION
 % ============================================================================
 \section{Introduction}
 
-Brazil operates one of the world's most intricate and heavily digitized indirect taxation systems. Commercial transactions nationwide are mediated in real time by the \textit{Nota Fiscal Eletr\^{o}nica} (NF-e, layout v4.00)~\cite{sefaz_nfe}, an XML-encoded fiscal document audited by state revenue authorities (\textit{Secretarias da Fazenda}, SEFAZ). Every line item (\texttt{<det>/<prod>}) must declare an 8-digit \textit{Nomenclatura Comum do Mercosul} (NCM) code aligned with the federal \textit{Tabela de Incid\^{e}ncia do Imposto sobre Produtos Industrializados} (TIPI)~\cite{rfb_tipi}, alongside a 4-digit \textit{C\'{o}digo Fiscal de Opera\c{c}\~{o}es e Presta\c{c}\~{o}es} (CFOP). The Brazilian Tax Reform enacted by Constitutional Amendment EC~132/2023~\cite{brazil_ec132} and regulated by Complementary Law LC~214/2025~\cite{brazil_lc214} transitions legacy indirect taxes into a Dual Value-Added Tax (IVA Dual) comprising the federal \textit{Contribui\c{c}\~{a}o sobre Bens e Servi\c{c}os} (CBS) and the subnational \textit{Imposto sobre Bens e Servi\c{c}os} (IBS). While official statutory tax calculation is governed by the open-source \textit{Calculadora de Tributos} maintained by the \textit{Receita Federal do Brasil} (RFB)~\cite{rfb_calculadora}, accurate upstream NCM classification in ERP catalogs remains an unsolved semantic bottleneck.
+Brazil operates a heavily digitized indirect taxation infrastructure centered on the \textit{Nota Fiscal Eletr\^{o}nica} (NF-e, layout v4.00)~\cite{sefaz_nfe}, an XML-encoded invoice validated in real time by state revenue authorities (\textit{Secretarias da Fazenda}, SEFAZ). Every line item (\texttt{<det>/<prod>}) must declare an 8-digit \textit{Nomenclatura Comum do Mercosul} (NCM) code aligned with the federal \textit{Tabela de Incid\^{e}ncia do Imposto sobre Produtos Industrializados} (TIPI)~\cite{rfb_tipi} and a 4-digit CFOP. Brazil's ongoing Tax Reform---enacted by Constitutional Amendment EC~132/2023~\cite{brazil_ec132} and regulated by Complementary Laws LC~214/2025~\cite{brazil_lc214} (establishing CBS, IBS, and Selective Tax rules) and LC~227/2026~\cite{brazil_lc227} (establishing the IBS Management Committee, CGIBS, administrative tax litigation, and revenue distribution governance)---transitions legacy taxes to a Dual Value-Added Tax (IVA Dual). While statutory tax calculation is governed by the official open-source \textit{Calculadora de Tributos} maintained by the \textit{Receita Federal do Brasil} (RFB)~\cite{rfb_calculadora}, upstream NCM data quality in SME Enterprise Resource Planning (ERP) master catalogs remains a major operational bottleneck.
 
-In practice, ERP master catalogs maintained by Brazilian SMEs are plagued by terse, cryptic abbreviations (e.g., \texttt{"NTBK DELL LAT 5430 I7 16GB"} or \texttt{"REFRIG COCA COLA PET 2L FD C/6 UN"}), underspecified generic entries (e.g., \texttt{"ITEM DIVERSO COD 9981"}), and widespread NCM misclassifications that expose businesses to automated SEFAZ rejections and retrospective tax assessments. While cloud-hosted frontier LLMs exhibit strong zero-shot text normalization capabilities, deploying them for bulk fiscal auditing faces three structural barriers: (i)~high per-token API costs across thousands of invoice line items per month, (ii)~corporate data sovereignty and compliance with Brazil's General Data Protection Law (LGPD), which restricts transmitting supplier pricing and tax identifiers to third-party endpoints, and (iii)~unreliable parametric recall when neural weights are expected to memorize thousands of statutory NCM definitions or perform exact base-10 monetary arithmetic.
+Real-world SME ERP item descriptions (\texttt{xProd}) contain terse abbreviations (e.g., \texttt{"NTBK DELL LAT 5430 I7 16GB"} or \texttt{"REFRIG COCA COLA PET 2L FD C/6 UN"}), underspecified placeholders (e.g., \texttt{"ITEM DIVERSO COD 9981"}), and misclassified NCMs. Cloud-hosted frontier LLMs can interpret noisy descriptions, but deploying them for bulk invoice auditing raises recurring token costs, corporate privacy and LGPD compliance barriers, and reliability risks when neural models are asked to recall thousands of statutory definitions parametrically or execute base-10 financial rounding. Conversely, local 4-bit quantized Small Language Models (SLMs, 3B parameters) running on CPU-only office workstations (16\,GB RAM) preserve data sovereignty but exhibit severe parametric capacity limits~\cite{qwen25}.
 
-Conversely, executing quantized Small Language Models (SLMs, 3B parameters) locally on standard office workstations (16\,GB RAM, CPU-only) addresses privacy and recurring cost but magnifies parametric capacity limits~\cite{qwen25}. A 4-bit quantized 3B model cannot reliably store over 10,400 legal TIPI entries in its weights, frequently violates JSON contracts with conversational prose, and fails basic floating-point rounding constraints.
+We present \textbf{F3-Tax} (\textit{Frugal, Fast, and Faithful Tax Auditing Architecture}), a neuro-symbolic pipeline~\cite{garcez2023} engineered for commodity CPU-only workstations as a \textbf{complementary pre-filing semantic auditing and illustrative simulation layer} upstream of the official RFB \textit{Calculadora de Tributos}~\cite{rfb_calculadora}. F3-Tax neither replaces statutory tax engines nor claims legal validation of proposed codes; rather, it investigates the empirical trade-offs of combining streaming XML parsing, embedded SQLite/FTS5 retrieval, a 3B CPU-only SLM, optional GBNF decoding, hardened deterministic guardrails, and exact base-10 arithmetic.
 
-To resolve these tensions, we introduce \textbf{F3-Tax} (\textit{Frugal, Fast, and Faithful Tax Auditing Architecture}), a neuro-symbolic system~\cite{garcez2023} engineered specifically for CPU-only edge workstations. Crucially, F3-Tax is positioned as a \textbf{complementary pre-filing semantic auditing and illustrative simulation layer} that operates upstream of the official RFB \textit{Calculadora de Tributos}~\cite{rfb_calculadora}; it does \textit{not} guarantee 100\% classification accuracy and enforces explicit human-in-the-loop abstention whenever product descriptions are ambiguous. F3-Tax enforces a strict separation of cognitive labor across four layers:
+Our key contributions and audited empirical findings are:
 \begin{enumerate}
-  \item \textbf{Low-Memory Overhead XML Ingestion:} A streaming parser (\texttt{src/nfe\_ingestion.py}) built on \texttt{lxml.etree.iterparse} with dynamic Clark-notation namespace resolution, aggressive backward sibling DOM pruning, and dual memory profiling capturing both Python Heap (\texttt{tracemalloc}) and native OS Resident Set Size (\texttt{psutil}) to account for \texttt{libxml2} C allocations.
-  \item \textbf{Low-Memory Overhead Pre-Inference TIPI RAG with FTS5 Fallback:} A deterministic SQLite~\cite{sqlite} catalog (\texttt{tipi\_official\_v2026.sqlite}) storing versioned TIPI entries with vigency metadata in a \texttt{WITHOUT ROWID} covering index, coupled with an SQLite FTS5 (BM25) fallback retriever that surfaces candidate NCMs when an invoice declares an invalid or missing code---reducing reliance on parametric regulatory recall.
-  \item \textbf{Grammar-Constrained Decoding via GBNF with Abstention:} Token-level Context-Free Grammar enforcement in \texttt{llama.cpp}~\cite{llamacpp} compiled directly from a strict Pydantic~v2 schema (\texttt{TaxSemanticOutput}), guaranteeing syntactically valid JSON outputs, mandatory \texttt{needs\_human\_review} abstention on ambiguous descriptions, strict \texttt{\^{}[0-9]\{8\}\$} NCM validation, and hard blocking of corrections identical to the original code.
-  \item \textbf{Configurable Illustrative Base-10 Arithmetic:} A standalone Dual VAT simulation layer (\texttt{CbsIbsCalculator}) parameterized via an explicit illustrative \texttt{TaxSimulationProfile} (never hardcoded universal rates), computing solely in \texttt{decimal.Decimal} with \texttt{ROUND\_HALF\_UP} quantization and a runtime \texttt{TypeError} guard prohibiting IEEE~754 \texttt{float} inputs~\cite{ieee754}.
+  \item \textbf{Bounded-Memory XML Streaming Ingestion (\texttt{src/nfe\_ingestion.py}):} Incremental \texttt{lxml.etree.iterparse} parsing with backward sibling DOM pruning and dual profiling (\texttt{tracemalloc} heap + \texttt{psutil} native RSS), verifying constant memory specifically for the ingestion stage under 50--1,000 synthetic XMLs (25,000 items in $20.90\,\text{s}$, $836.0\,\mu\text{s/item}$).
+  \item \textbf{Transparently Scoped Local TIPI RAG \& Independent FTS5/BM25 Baseline:} Embedded SQLite exact lookup and FTS5/BM25 candidate retrieval over a curated 81-NCM / 21-chapter experimental subset, evaluated alongside an independent non-neural FTS5/BM25 baseline that cleanly separates lexical lookup gains from joint neural auditing.
+  \item \textbf{Hardened Guardrail State Machine \& Explicit Error Handling:} Deterministic post-processing invariants eliminating inconsistent \texttt{(incoherent, no-review, null)} outputs, blocking identical-code and out-of-catalog corrections, explicitly distinguishing experimental-subset presence from official TIPI confirmation, and mapping inference failures, truncation, invalid JSON, and insufficient inputs to auditable error states.
+  \item \textbf{Rigorous Audit of Negative Findings \& Full Reproducibility:} Live runtime verification of GBNF compilation and token masking documenting its null accuracy benefit and $+1.33\,\text{s}$ latency penalty on this benchmark; complete 5-stratum decision matrices with cluster-bootstrap 95\% confidence intervals and paired tests; separated 9-stage latency profiling; live neural RSS measurement ($3.31\,\text{GB}$ peak); and cryptographic SHA-256 manifests preserving all original evidence alongside versioned remediated results.
 \end{enumerate}
 
 % ============================================================================
@@ -114,245 +112,312 @@ To resolve these tensions, we introduce \textbf{F3-Tax} (\textit{Frugal, Fast, a
 \section{Related Work}
 \label{sec:related_work}
 
-Automated commodity and tariff classification sits at the intersection of international trade informatics, neuro-symbolic AI, and structured LLM decoding.
-
 \paragraph{Automated HS/NCM Product Classification.}
-The Inter-American Development Bank (IDB/BID) report \textit{Automatic Product Classification in International Trade}~\cite{bid2023} systematically surveyed machine learning and NLP methods for mapping noisy commercial descriptions to Harmonized System (HS) and Mercosur NCM codes, highlighting chronic challenges such as severe class imbalance across thousands of tariff lines, short cryptic merchant strings, and the necessity of human-in-the-loop review for ambiguous declarations.
+Marra de Arti\~{n}ano, Riottini Depetris, and Volpe Martincus~\cite{bid2023} surveyed machine learning and LLM approaches for automatic product classification in international trade for the Inter-American Development Bank (IDB/BID), highlighting severe class imbalance across thousands of tariff lines, cryptic merchant descriptions, and the operational necessity of human-in-the-loop escalation for ambiguous items.
 
 \paragraph{LLM-Based and Agentic Tariff Classification.}
-Recent research has explored specialized LLM and multi-agent architectures for HS/tariff assignment. \textbf{ATLAS}~\cite{atlas2025} investigates structured tariff classification with language models by aligning noisy product descriptions with hierarchical customs nomenclature. \textbf{Consensus-based Agentic LLM} frameworks~\cite{consensus_agentic2026} coordinate multiple specialized reasoning agents to cross-verify candidate tariff codes and flag disagreements, trading higher inference latency and multi-call token budgets for improved decision reliability. Similarly, \textbf{HSGraphAgent}~\cite{hsgraphagent2025} models the Harmonized System as a hierarchical knowledge graph traversed by an agentic controller to navigate chapter, heading, and subheading notes. While these systems demonstrate strong accuracy using cloud-scale models or multi-round agentic orchestration, their multi-call API costs, latency multipliers, and external data transmission requirements hinder adoption by LGPD-regulated Brazilian SMEs operating on CPU-only office machines. F3-Tax complements this line of work by investigating how far a \textit{single-pass}, 3B-parameter CPU-only local model can be pushed when paired with embedded SQLite/FTS5 retrieval, GBNF grammar constraints, and explicit abstention.
+Recent studies apply large language models and multi-agent controllers to Harmonized System (HS/HTS) assignment. Yuvraj and Devarakonda~\cite{atlas2025} introduced \textbf{ATLAS}, benchmarking LLMs on U.S.\ Customs Rulings (CROSS) data and fine-tuning a 70B-parameter model (LLaMA-3.3-70B) for 6-digit international and 10-digit U.S.\ HTS classification. Nguyen et al.~\cite{consensus_agentic2026} proposed a \textbf{Consensus-based Agentic LLM} framework combining multi-agent retrieval, hierarchical majority voting, and uncertainty-driven human escalation over 3,300 expert-labeled records, demonstrating that 10-digit prediction remains error-prone and requires human-centered workflows. Xia et al.~\cite{hsgraphagent2025} presented \textbf{HSGraphAgent} (ACL~2026), framing HS classification as stepwise Select--Redirect reasoning over an explicit HS knowledge graph to enforce regulatory exclusion notes. While these systems achieve strong accuracy using 70B models or multi-round cloud agent orchestration, their compute budgets and external API dependencies pose barriers for LGPD-regulated Brazilian SMEs on CPU-only office machines. F3-Tax explores the complementary frugal-edge regime: a single-pass 3B quantized CPU model backed by embedded SQLite/FTS5 retrieval and deterministic guardrails.
 
-\paragraph{Official Brazilian Tax Reform Calculation Infrastructure.}
-Under EC~132/2023~\cite{brazil_ec132} and LC~214/2025~\cite{brazil_lc214}, the \textit{Receita Federal do Brasil} released the official open-source \textbf{Calculadora de Tributos da Receita Federal}~\cite{rfb_calculadora} to standardize Dual VAT (CBS/IBS) and Selective Tax (IS) computation, tax classification codes (\texttt{cClassTrib}), reduced-rate schedules, and transition rules across ERP vendors. F3-Tax does \textit{not} attempt to duplicate or replace this authoritative statutory engine; instead, it addresses the upstream semantic data-quality problem---auditing whether an ERP item's declared NCM is coherent with its commercial text---while providing a lightweight, configurable \texttt{decimal.Decimal} simulation profile strictly for complementary scenario auditing.
+\paragraph{Official Brazilian Tax Reform Infrastructure.}
+Under EC~132/2023~\cite{brazil_ec132}, LC~214/2025~\cite{brazil_lc214}, and LC~227/2026~\cite{brazil_lc227}, the RFB and SERPRO maintain the official open-source \textit{Calculadora de Tributos}~\cite{rfb_calculadora} governing binding Dual VAT (CBS/IBS) and Selective Tax (IS) calculation, \texttt{cClassTrib} schedules, differentiated regimes, and transition rules (2026--2033). F3-Tax does not duplicate or replace this statutory engine; it operates upstream as a complementary semantic pre-auditor with an illustrative base-10 \texttt{Decimal} simulation layer.
 
 % ============================================================================
 % III. NEURO-SYMBOLIC ARCHITECTURE
 % ============================================================================
 \section{Neuro-Symbolic Architecture}
 
-F3-Tax implements a four-stage streaming dataflow:
+F3-Tax implements a four-stage CPU-only pipeline:
 \begin{equation}
-  \mathcal{X}_{\text{XML}} \xrightarrow{\text{Stream}} \mathcal{B}_{\text{Item}} \xrightarrow{\mathcal{R}_{\text{TIPI+FTS5}}} (\mathcal{B}_{\text{Item}}, Y^*, \mathcal{C}_K) \xrightarrow{\mathcal{N}_{\text{GBNF}}} \mathcal{A}_{\text{Sem}} \xrightarrow{\mathcal{M}_{\text{Dec}}} \mathcal{D}_{\text{DB}},
-  \label{eq:pipeline}
+\begin{aligned}
+  \mathcal{X}_{\text{XML}} &\xrightarrow{\text{Stream}} \mathcal{B}_{\text{Item}} \xrightarrow{\mathcal{R}_{\text{SQLite+FTS5}}} (\mathcal{B}_{\text{Item}}, Y^*, \mathcal{C}_K) \\
+  &\xrightarrow{\mathcal{N}+\mathcal{G}} \mathcal{A}_{\text{Guard}} \xrightarrow{\mathcal{M}_{\text{Dec}}} \mathcal{D}_{\text{DB}},
+\end{aligned}
+\label{eq:pipeline}
 \end{equation}
-where $\mathcal{X}_{\text{XML}}$ denotes raw NF-e XML files on disk, $\mathcal{B}_{\text{Item}}$ is an immutable validated line-item record, $Y^*$ is the retrieved statutory TIPI definition (or an explicit missing-code flag), $\mathcal{C}_K$ denotes top-$K$ candidate NCMs retrieved via SQLite FTS5 (BM25), $\mathcal{A}_{\text{Sem}}$ is the grammar-constrained semantic audit verdict (including abstention status), and $\mathcal{D}_{\text{DB}}$ is the consolidated database-ready JSON record (\texttt{FinalTaxDatabaseRecord}). Fig.~\ref{fig:architecture} illustrates the separation between symbolic and neural boundaries.
+where $\mathcal{X}_{\text{XML}}$ denotes NF-e XML files on disk, $\mathcal{B}_{\text{Item}}$ is a strictly typed line-item record (\texttt{NFeBatchItem}), $Y^*$ is the retrieved description from the curated SQLite catalog (or an explicit out-of-subset flag), $\mathcal{C}_K$ denotes top-$K$ FTS5/BM25 candidates, $\mathcal{N}+\mathcal{G}$ denotes CPU neural inference followed by deterministic guardrails and catalog verification yielding $\mathcal{A}_{\text{Guard}}$, and $\mathcal{M}_{\text{Dec}}$ computes an illustrative base-10 tax simulation (withheld on abstention or error) producing $\mathcal{D}_{\text{DB}}$ (\texttt{FinalTaxDatabaseRecord}). Fig.~\ref{fig:architecture} depicts the component boundaries.
 
 \begin{figure*}[t]
   \centering
   \resizebox{\textwidth}{!}{%
   \begin{tikzpicture}[
-    node distance=0.85cm and 0.85cm,
+    node distance=0.85cm and 2.1cm,
     font=\sffamily\small,
-    symbox/.style={rectangle, rounded corners=3pt, draw=blue!70!black, fill=blue!6, thick, minimum width=3.4cm, minimum height=1.4cm, align=center},
-    neurobox/.style={rectangle, rounded corners=3pt, draw=orange!80!black, fill=orange!10, thick, minimum width=3.6cm, minimum height=1.4cm, align=center},
-    store/.style={cylinder, shape border rotate=90, aspect=0.25, draw=teal!70!black, fill=teal!8, thick, minimum width=2.8cm, minimum height=1.05cm, align=center},
+    symbox/.style={rectangle, rounded corners=3pt, draw=blue!70!black, fill=blue!6, thick, minimum width=3.5cm, minimum height=1.5cm, align=center},
+    neurobox/.style={rectangle, rounded corners=3pt, draw=orange!80!black, fill=orange!10, thick, minimum width=3.7cm, minimum height=1.5cm, align=center},
+    store/.style={cylinder, shape border rotate=90, aspect=0.25, draw=teal!70!black, fill=teal!8, thick, minimum width=3.1cm, minimum height=1.05cm, align=center},
     arrow/.style={-{Stealth[length=2.5mm]}, thick, draw=black!80}
   ]
-    % Nodes
     \node[symbox] (ingest) {\textbf{1. LXML Streaming}\\ \texttt{src/nfe\_ingestion.py}\\ \scriptsize \texttt{iterparse} + DOM Pruning\\ \scriptsize Dual Heap + RSS Profiling};
-    \node[symbox, right=of ingest] (rag) {\textbf{2. Local TIPI RAG}\\ \texttt{NcmLookupService}\\ \scriptsize \texttt{WITHOUT ROWID} + Vigency\\ \scriptsize FTS5 (BM25) Fallback $\mathcal{C}_K$};
-    \node[neurobox, right=of rag] (slm) {\textbf{3. Neural Auditor}\\ \texttt{src/neuro\_router.py}\\ \scriptsize Qwen2.5-3B-Q4\_K\_M (CPU)\\ \scriptsize GBNF + \texttt{needs\_human\_review}};
-    \node[symbox, right=of slm] (math) {\textbf{4. Illustrative Math}\\ \texttt{CbsIbsCalculator}\\ \scriptsize \texttt{TaxSimulationProfile}\\ \scriptsize 100\% \texttt{Decimal} (RFB Comp.)};
+    \node[symbox, right=of ingest] (rag) {\textbf{2. Local SQLite RAG}\\ \texttt{NcmLookupService}\\ \scriptsize 81-NCM Curated Subset\\ \scriptsize Exact + FTS5/BM25 $\mathcal{C}_K$};
+    \node[neurobox, right=of rag] (slm) {\textbf{3. Neural + Guardrails}\\ \texttt{src/neuro\_router.py}\\ \scriptsize Qwen2.5-3B-Q4\_K\_M (CPU)\\ \scriptsize Optional GBNF + Invariants};
+    \node[symbox, right=of slm] (math) {\textbf{4. Illustrative Math}\\ \texttt{CbsIbsCalculator}\\ \scriptsize \texttt{TaxSimulationProfile}\\ \scriptsize 100\% \texttt{Decimal} (Withheld on Abst.)};
 
-    \node[store, below=0.75cm of rag] (sqlite) {\textbf{tipi\_official\_v2026.sqlite}\\ \scriptsize Exact Index + FTS5 BM25};
-    \node[rectangle, rounded corners=2pt, draw=gray!70, fill=gray!8, dashed, below=0.75cm of slm, minimum width=3.6cm, align=center, inner sep=4pt] (gbnf) {\scriptsize \textbf{Grammar-Constrained Decoding}\\ \scriptsize \texttt{TaxSemanticOutput} (\texttt{\^{}[0-9]\{8\}\$})};
-    \node[rectangle, rounded corners=2pt, draw=green!60!black, fill=green!7, thick, below=0.75cm of math, minimum width=3.4cm, align=center, inner sep=4pt] (out) {\scriptsize \textbf{Final DB JSON / Review Queue}\\ \scriptsize Audit Verdict + Sim.\ CBS/IBS};
+    \node[store, below=0.80cm of rag] (sqlite) {\textbf{tipi\_official\_v2026.sqlite}\\ \scriptsize 81 NCMs / 21 Ch.\ + FTS5};
+    \node[rectangle, rounded corners=2pt, draw=gray!70, fill=gray!8, dashed, below=0.80cm of slm, minimum width=3.7cm, align=center, inner sep=4pt] (gbnf) {\scriptsize \textbf{Deterministic Guardrails}\\ \scriptsize Catalog Check + Abstention + Errors};
+    \node[rectangle, rounded corners=2pt, draw=green!60!black, fill=green!7, thick, below=0.80cm of math, minimum width=3.5cm, align=center, inner sep=4pt] (out) {\scriptsize \textbf{Final DB JSON / Review Queue}\\ \scriptsize \texttt{proposed\_ncm} (Unvalidated)};
 
-    % Arrows
-    \draw[arrow] (ingest) -- node[above, font=\scriptsize] {\texttt{NFeBatchItem}} (rag);
-    \draw[arrow] (rag) -- node[above, font=\scriptsize] {$(X, Y^*, \mathcal{C}_K, Z)$} (slm);
-    \draw[arrow] (slm) -- node[above, font=\scriptsize] {$\mathcal{A}_{\text{Sem}}$} (math);
+    \draw[arrow] (ingest) -- node[above=2pt, font=\scriptsize] {\texttt{NFeBatchItem}} (rag);
+    \draw[arrow] (rag) -- node[above=2pt, font=\scriptsize] {$(X, Y^*, \mathcal{C}_K, Z)$} (slm);
+    \draw[arrow] (slm) -- node[above=2pt, font=\scriptsize] {$\mathcal{A}_{\text{Guard}}$} (math);
     \draw[arrow] (sqlite) -- (rag);
     \draw[arrow] (gbnf) -- (slm);
     \draw[arrow] (math) -- (out);
   \end{tikzpicture}%
   }
-  \caption{End-to-end F3-Tax neuro-symbolic architecture. Blue blocks denote low-memory deterministic symbolic components; the orange block isolates the quantized CPU-only SLM strictly to semantic entailment under Grammar-Constrained Decoding (GBNF) with explicit human-review abstention. Final statutory tax liability delegates to the official RFB \textit{Calculadora de Tributos}.}
+  \caption{End-to-end F3-Tax neuro-symbolic architecture. Blue blocks represent deterministic symbolic components; the orange block isolates CPU-only 3B SLM inference behind hardened deterministic guardrails (catalog membership, mandatory abstention, and explicit error states). No output is marked legally validated; binding tax liability delegates to the official RFB \textit{Calculadora de Tributos}.}
   \label{fig:architecture}
 \end{figure*}
 
-\subsection{Low-Memory Overhead LXML Streaming Ingestion}
+\subsection{Streaming LXML Ingestion with Dual Memory Profiling}
 
-Standard DOM XML loaders (e.g., \texttt{ElementTree.parse}) materialize the entire XML document tree---including verbose \texttt{<imposto>} blocks and Base64-encoded XMLDSig digital signatures---into RAM, causing $O(N)$ memory growth across batch directories. In F3-Tax (\texttt{src/nfe\_ingestion.py}), directory traversal streams paths via \texttt{os.scandir} without materializing file lists, and each XML file is parsed incrementally via \texttt{lxml.etree.iterparse} over \texttt{start} and \texttt{end} events with hardened parser flags (\texttt{resolve\_entities=False}, \texttt{no\_network=True}, \texttt{remove\_comments=True}).
-
-Real-world Brazilian ERP exports exhibit heterogeneous XML namespace conventions across SEFAZ versions. Our parser resolves namespaces dynamically by splitting \texttt{lxml}'s Clark notation (\texttt{\{uri\}local}) on every event, transparently handling default SEFAZ v4.00 namespaces, prefixed SOAP wrappers, versioned URIs, and namespace-free legacy exports, while isolating and discarding foreign XMLDSig subtrees. On every \texttt{end} event---strictly \textit{before} yielding a validated \texttt{NFeBatchItem}---F3-Tax executes immediate backward sibling pruning:
+Conventional DOM XML parsers materialize entire invoice trees---including nested \texttt{<imposto>} blocks and Base64 XMLDSig signatures---causing $O(N)$ memory growth. In \texttt{src/nfe\_ingestion.py}, directory traversal uses \texttt{os.scandir}, and XML parsing streams via \texttt{lxml.etree.iterparse} (\texttt{start}/\texttt{end} events) with hardened flags (\texttt{resolve\_entities=False}, \texttt{no\_network=True}, \texttt{remove\_comments=True}) and dynamic Clark-notation namespace resolution (\texttt{\{uri\}local}). Before yielding each validated \texttt{NFeBatchItem}, F3-Tax prunes completed elements and preceding siblings:
 \begin{equation}
-  \texttt{elem.clear()}; \quad \text{while } \texttt{elem.getprevious()} \neq \varnothing: \; \texttt{del parent[0]}.
-  \label{eq:pruning}
+\begin{aligned}
+  &\texttt{elem.clear()}; \\
+  &\text{while } \texttt{elem.getprevious()} \neq \varnothing: \; \texttt{del parent[0]}.
+\end{aligned}
+\label{eq:pruning}
 \end{equation}
+Because \texttt{tracemalloc} observes only CPython heap allocations and misses native \texttt{libxml2} C buffers, \texttt{src/nfe\_ingestion.py} jointly samples \texttt{tracemalloc} and \texttt{psutil.Process.memory\_info().rss}. Crucially, our bounded $O(1)$ memory claim applies strictly to this streaming ingestion stage under the tested corpus sizes, \textit{not} to the neural runtime whose RSS is dominated by mapped GGUF weights and KV cache.
 
-Crucially, Python's \texttt{tracemalloc} profiles only CPython heap allocations and cannot observe native C heap buffers allocated by \texttt{libxml2}. To prevent reporting distorted memory figures, \texttt{src/nfe\_ingestion.py} implements \textbf{dual memory profiling}, jointly sampling \texttt{tracemalloc} (Python heap) and \texttt{psutil.Process.memory\_info().rss} (total OS native process Resident Set Size) across every yielded batch.
+\subsection{Curated SQLite Catalog and Selective FTS5/BM25 Retrieval}
 
-\subsection{Local SQLite TIPI RAG and FTS5 (BM25) Fallback}
-
-Expecting a 3-billion-parameter 4-bit quantized SLM to audit NCM coherence from parametric memory alone is fundamentally ill-posed. Let $X \in \{0,\dots,9\}^8$ denote the declared NCM code, $Z$ the raw ERP product description (\texttt{xProd}), and $a \in \{0,1\}$ the binary coherence verdict. Under purely parametric inference, the model must marginalize over its internal latent belief $P_\theta(y \mid X)$ regarding the statutory text of code $X$:
+Under purely parametric inference, a quantized 3B model must marginalize over uncertain internal beliefs $P_\theta(y \mid X)$ regarding the statutory text of 8-digit code $X$:
 \begin{equation}
   P_\theta(a \mid X, Z) = \sum_{y \in \mathcal{Y}} P_\theta(a \mid X, y, Z)\, P_\theta(y \mid X).
   \label{eq:parametric_hallucination}
 \end{equation}
-Because the Brazilian TIPI table contains over $10{,}400$ fine-grained 8-digit entries subject to periodic legislative decrees, a compact quantized model exhibits high conditional entropy $H_\theta(Y \mid X) \gg 0$.
+To reduce parametric reliance~\cite{lewis2020}, \texttt{NcmLookupService} (\texttt{src/symbolic\_engine.py}) queries an embedded SQLite~\cite{sqlite} database (\texttt{data/tipi\_official\_v2026.sqlite}) combining: (i)~a clustered \texttt{WITHOUT ROWID} table (\texttt{tipi\_ncm}) with unique covering index and vigency metadata, and (ii)~a synchronized SQLite FTS5 virtual table (\texttt{tipi\_ncm\_fts}, tokenizer \texttt{unicode61 remove\_diacritics 2}) ranked by BM25 with light ERP abbreviation expansion (e.g., \texttt{ntbk}$\to$\texttt{notebook}, \texttt{refrig}$\to$\texttt{refrigerante}). When an exact lookup hits, selective retrieval queries FTS5/BM25 and injects alternative candidates only if the top-1 lexical match diverges from the declared NCM; when absent from the catalog, FTS5/BM25 fallback surfaces top candidates.
 
-F3-Tax \textbf{reduces reliance on parametric regulatory recall} through deterministic pre-inference Retrieval-Augmented Generation (RAG)~\cite{lewis2020} backed by \texttt{data/tipi\_official\_v2026.sqlite}. The \texttt{NcmLookupService} (\texttt{src/symbolic\_engine.py}) maintains:
+\paragraph{Catalog Scope Distinction.}
+The bundled SQLite file is a \textbf{manually curated experimental subset of 81 NCM codes across 21 chapters} ($\approx 0.78\%$ of Brazil's $\approx 10{,}400+$ official TIPI entries) rather than an automated full TIPI import. Accordingly, \texttt{NcmLookupService} explicitly reports \texttt{catalog\_scope=}\allowbreak\texttt{"CURATED\_EXPERIMENTAL\_SUBSET"} and differentiates \texttt{IN\_EXPERIMENTAL\_CATALOG}, \texttt{NOT\_IN\_\allowbreak EXPERIMENTAL\_CATALOG}, and \texttt{NOT\_VERIFIABLE}. Absence from this 81-code subset is never equated with legal non-existence in the official RFB TIPI nomenclature.
+
+\subsection{Hardened Guardrails, GBNF Boundaries, and Explicit Error States}
+
+Optional Grammar-Constrained Decoding (GBNF) compiles the Pydantic~v2 schema \texttt{TaxSemanticOutput} into a context-free grammar via \texttt{LlamaGrammar.from\_json\_schema} in \texttt{llama.cpp}~\cite{llamacpp}, masking inadmissible tokens before greedy decoding ($T=0.0$, $\text{top\_p}=1.0$). However, context-free grammars \textit{cannot} enforce cross-field logical invariants (e.g., rejecting \texttt{is\_ncm\_coherent=false} with \texttt{corrected\_ncm=null} and \texttt{needs\_human\_review=false}), value inequality (\texttt{corrected\_ncm != original\_ncm}), or membership in an external catalog.
+
+Following independent review of commit \texttt{8ecb33a}, we hardened \texttt{TaxSemanticOutput}, \texttt{evaluate\_raw\_output\_\allowbreak with\_guards} (\texttt{src/neuro\_router.py}), and \texttt{FinalTaxDatabaseRecord} (\texttt{src/symbolic\_engine.py}) to enforce six core invariant groups:
 \begin{enumerate}
-  \item A clustered \texttt{WITHOUT ROWID} table (\texttt{tipi\_ncm}) with unique covering index \texttt{idx\_tipi\_ncm\_lookup} storing each active NCM alongside temporal vigency metadata (\texttt{vigencia\_inicio}, \texttt{vigencia\_fim}, \texttt{ato\_legal}, \texttt{tipi\_version}, \texttt{is\_active}).
-  \item A synchronized SQLite FTS5 virtual table (\texttt{tipi\_ncm\_fts}, tokenizer \texttt{unicode61 remove\_diacritics 2}) supporting BM25 ranking over normalized ERP terms. Whenever an invoice declares an invented or non-existent NCM ($X \notin \text{TIPI}$), \texttt{lookup\_with\_fts5\_fallback} automatically triggers the FTS5 (BM25) fallback to retrieve top-$K$ candidate NCMs $\mathcal{C}_K$ matching $Z$, while also surfacing candidate grounding whenever reclassifying mismatched items.
+  \item \textbf{Mandatory Abstention on Null Correction:} \texttt{is\_ncm\_coherent=false} with \texttt{corrected\_ncm=null} always implies \texttt{needs\_human\_review=true} (unless an explicit error state applies).
+  \item \textbf{Strict \texttt{CORRECTED} Precondition:} No record may receive \texttt{audit\_status="CORRECTED"} without a non-null 8-digit \texttt{proposed\_ncm} distinct from \texttt{original\_ncm}.
+  \item \textbf{Identical-Code Blocking:} Any proposal equal to \texttt{original\_ncm} is blocked and routed to \texttt{ABSTAINED\_HUMAN\_REVIEW}.
+  \item \textbf{Deterministic Catalog Membership:} Every proposed (and accepted coherent) code is deterministically checked against active SQLite entries; codes outside the experimental subset or unverifiable due to missing catalog access are routed to \texttt{ABSTAINED\_HUMAN\_REVIEW}.
+  \item \textbf{Explicit Error States:} Insufficient inputs (\texttt{xProd} blank or $<3$ alphabetic characters, empty NCM) map to \texttt{INSUFFICIENT\_INPUT\_ERROR}; runtime exceptions or empty completions map to \texttt{INFERENCE\_ERROR}; token-limit truncation (\texttt{finish\_reason="length"} or unclosed JSON) and malformed/incomplete JSON map to \texttt{INVALID\_OUTPUT\_ERROR}, all with \texttt{needs\_human\_review=true}.
+  \item \textbf{No Legal Validation Claims:} The legacy field name \texttt{validated\_ncm} was retired in favor of \texttt{proposed\_ncm} and \texttt{effective\_simulation\_ncm}, paired with \texttt{legal\_validation\_status} taking values \texttt{UNVALIDATED\_PROPOSAL}, \texttt{REQUIRES\_HUMAN\_\allowbreak ACCOUNTANT\_REVIEW}, or \texttt{ERROR\_UNVERIFIED}. Illustrative tax calculation is withheld (\texttt{None}) on all abstained and error records.
 \end{enumerate}
-Updating legislative schedules requires only updating rows and vigency dates inside SQLite, without retraining or fine-tuning model weights.
 
-\subsection{Grammar-Constrained Decoding (GBNF) and Mandatory Abstention}
+\subsection{Illustrative Base-10 Arithmetic Layer}
 
-Unconstrained SLMs frequently emit markdown fences, conversational preambles, malformed NCM strings (e.g., 10-digit HS codes or dotted strings), or self-referential corrections identical to the invoice's original NCM. In \texttt{src/neuro\_router.py}, F3-Tax enforces \textbf{Grammar-Constrained Decoding} by compiling the strict Pydantic~v2 contract \texttt{TaxSemanticOutput} into a Context-Free GBNF grammar $G_{\text{GBNF}}$ via \texttt{LlamaGrammar.from\_json\_schema}.
-
-At every autoregressive decoding step $t$, \texttt{llama.cpp} computes the set of grammar-admissible tokens $\mathcal{V}_t(s_{<t}, G_{\text{GBNF}}) \subseteq \mathcal{V}$ given prefix $s_{<t}$ and masks invalid logits prior to greedy sampling ($T = 0.0$, $\text{top\_p} = 1.0$):
-\begin{equation}
-  \tilde{\ell}_t(w) =
-  \begin{cases}
-    \ell_t(w), & \text{if } w \in \mathcal{V}_t(s_{<t}, G_{\text{GBNF}}), \\
-    -\infty,   & \text{otherwise.}
-  \end{cases}
-  \label{eq:gbnf_mask}
-\end{equation}
-The compiled schema enforces five fields: \texttt{clean\_description}, \texttt{is\_ncm\_coherent} (boolean), \texttt{needs\_human\_review} (boolean), \texttt{corrected\_ncm} (\texttt{null} or strictly matching \texttt{\^{}[0-9]\{8\}\$}), and \texttt{reasoning} ($\le 150$ characters). Because context-free grammars cannot encode cross-field value inequalities, a deterministic Pydantic~v2 validation and guardrail layer (\texttt{enforce\_abstention\_and\_ncm\_guards}) explicitly blocks any \texttt{corrected\_ncm} identical to the declared NCM and forces abstention (\texttt{needs\_human\_review=true}, \texttt{corrected\_ncm=null}) on ambiguous or conflicting outputs.
-
-\subsection{Illustrative Base-10 Arithmetic Layer and Elimination of IEEE~754 Drift}
-
-Financial tax liabilities in Brazil are legally defined over finite decimal rationals $\mathbb{D}_k = \{ m \cdot 10^{-k} \mid m \in \mathbb{Z} \}$ with currency quantization $k=2$ and half-up rounding. Standard IEEE~754 binary64 floating-point numbers~\cite{ieee754} cannot represent non-dyadic decimal rates whose reduced denominator contains the prime factor $5$. For an illustrative Dual VAT simulation profile ($\tau_{\text{CBS}} = 0.088 = 11/5^3$, $\tau_{\text{IBS}} = 0.177 = 177/(2^3 \cdot 5^3)$):
-\begin{align}
-  \fl_{64}(0.088) &= 0.08799999999999999489\dots < \tau_{\text{CBS}}, \label{eq:bin64_cbs} \\
-  \fl_{64}(0.177) &= 0.17699999999999999067\dots < \tau_{\text{IBS}}. \label{eq:bin64_ibs}
-\end{align}
-On a $\text{R\$}\,15.00$ item under $\tau_{\text{IBS}} = 0.177$, exact base-10 math yields $15.00 \times 0.177 = 2.655 \to \text{R\$}\,2.66$, whereas binary64 produces $2.65499999999999980460\dots \to \text{R\$}\,2.65$, creating a $\text{R\$}\,0.01$ line-item discrepancy that accumulates to $\text{R\$}\,100.00$ across $10{,}000$ identical items.
-
-In \texttt{src/symbolic\_engine.py}, \texttt{CbsIbsCalculator} removes all hardcoded statutory rates by accepting a configurable, explicitly illustrative \texttt{TaxSimulationProfile} object (e.g., \texttt{ILLUSTRATIVE\_IVA\_DUAL\_PROFILE} or \texttt{ILLUSTRATIVE\_TRANSITION\_2026\_PROFILE}) and computing exclusively in \texttt{decimal.Decimal} with \texttt{ROUND\_HALF\_UP} quantization and a runtime \texttt{TypeError} guard rejecting any \texttt{float} input. Consistent with EC~132/2023 and LC~214/2025, this module serves solely as a complementary audit simulation layer; authoritative tax computation---covering \texttt{cClassTrib}, 0\% Basic Food Basket exemptions, 60\%/30\% reductions, Selective Tax, and transition schedules---must delegate to the official RFB \textit{Calculadora de Tributos}~\cite{rfb_calculadora}.
+Brazilian tax obligations are defined over finite decimal rationals $\mathbb{D}_2$ with half-up rounding, whereas IEEE~754 binary64~\cite{ieee754} introduces representation drift on non-dyadic rates such as $\tau_{\text{CBS}} = 0.088$ and $\tau_{\text{IBS}} = 0.177$ (e.g., $\text{R\$}\,15.00 \times 0.177 = 2.655 \to \text{R\$}\,2.66$ in exact base-10 vs.\ $2.6549999999999998\dots \to \text{R\$}\,2.65$ in binary64). \texttt{CbsIbsCalculator} computes strictly in \texttt{decimal.Decimal} with \texttt{ROUND\_HALF\_UP}, raises \texttt{TypeError} on any \texttt{float}, and receives illustrative rates exclusively through configurable \texttt{TaxSimulationProfile} objects rather than hardcoded statutory constants.
 
 % ============================================================================
 % IV. EXPERIMENTAL SETUP
 % ============================================================================
 \section{Experimental Setup}
 
-\subsection{Edge Hardware and Software Environment}
+\subsection{Hardware, Runtime, and Pinned Model Provenance}
 
-All experiments are configured for a commodity CPU-only edge workstation representative of Brazilian SME office infrastructure:
-\begin{itemize}
-  \item \textbf{CPU \& Memory:} Intel Core i7 (11th Generation, 4 physical cores / 8 logical threads, \texttt{n\_gpu\_layers=0}), 16\,GB system RAM, target peak process RSS $<3.5\,\text{GB}$.
-  \item \textbf{Neural Runtime:} \texttt{llama-cpp-python} running \texttt{Qwen2.5-3B-Instruct-Q4\_K\_M.gguf} ($\approx 2.10\,\text{GB}$ on disk), \texttt{n\_ctx=1536}, \texttt{n\_batch=256}, \texttt{max\_tokens=160}, \texttt{temperature=0.0}, \texttt{top\_p=1.0}, \texttt{seed=42}, \texttt{use\_mmap=True}.
-  \item \textbf{Symbolic \& Profiling Stack:} Python with \texttt{lxml} (\texttt{libxml2}), \texttt{Pydantic v2}, native \texttt{sqlite3} (\texttt{tipi\_official\_v2026.sqlite} with \texttt{WITHOUT ROWID} + FTS5 BM25), \texttt{decimal.Decimal}, \texttt{tracemalloc}, and \texttt{psutil}.
-\end{itemize}
+All experiments were executed on a commodity CPU-only workstation: Intel Core i7 (11th Gen, \texttt{Model 140 Stepping 1}, 4 physical cores / 8 logical threads), 16\,GB RAM ($15.79\,\text{GB}$ usable), Windows~11 (\texttt{10.0.26200}), Python~\texttt{3.14.0}, SQLite~\texttt{3.50.4}, \texttt{llama-cpp-python==0.3.38}, \texttt{lxml==6.2.1}, \texttt{pydantic==2.12.4}, \texttt{psutil==7.2.2}, and \texttt{numpy==2.3.5} (complete lockfile in \texttt{requirements-lock.txt}). The neural runtime executes \texttt{Qwen2.5-3B-Instruct-Q4\_K\_M.gguf} from \texttt{Qwen/Qwen2.5-3B-Instruct-GGUF} pinned to immutable HuggingFace commit \texttt{7dabda4d13d513e3e842b20f0d435c732f172cbe} ($2{,}104{,}932{,}768\,\text{bytes}$, SHA-256 \texttt{626b4a66...a9615c62d}), with \texttt{n\_gpu\_layers=0}, \texttt{n\_ctx=1536}, \texttt{n\_batch=256}, \texttt{max\_tokens=160}, \texttt{n\_threads=4}, \texttt{n\_threads\_batch=8}, \texttt{temperature=0.0}, \texttt{top\_p=1.0}, \texttt{seed=42}, \texttt{use\_mmap=True}, and \texttt{use\_mlock=False}.
 
-\subsection{Stratified 300-Case Validation Dataset and Ablation Protocol}
+\subsection{Dataset, Catalog Provenance, and Label Audit}
 
-To rigorously evaluate semantic auditing fidelity beyond toy smoke tests while preserving taxpayer privacy under LGPD, we synthesized a deterministic 300-case NF-e benchmark (\texttt{data/benchmark\_300\_cases.json}) backed by \texttt{data/tipi\_official\_v2026.sqlite} following an exact five-stratum distribution:
-\begin{itemize}
-  \item \textbf{100 Coherent Cases:} Realistic abbreviated ERP descriptions paired with their exact active TIPI NCM across 18 chapters.
-  \item \textbf{60 Gross Errors:} Products declared under completely unrelated TIPI chapters.
-  \item \textbf{80 Fine-Grained Errors:} Products declared under a closely related NCM within the \textit{same} 2-digit TIPI chapter (e.g., roasted vs.\ decaffeinated coffee, laptop vs.\ optical mouse, passenger car tire vs.\ truck tire).
-  \item \textbf{40 Ambiguous Cases:} Underspecified generic descriptions (e.g., \texttt{"ITEM DIVERSO COD 9981"}) requiring abstention (\texttt{needs\_human\_review=true}).
-  \item \textbf{20 Invalid/Non-Existent NCM Cases:} Clear product descriptions paired with invented 8-digit NCMs absent from TIPI, exercising the SQLite FTS5 (BM25) fallback.
-\end{itemize}
+To benchmark semantic auditing reproducibly without exposing confidential taxpayer invoices under LGPD, we constructed a deterministic 300-case synthetic dataset (\texttt{data/benchmark\_300\_cases.json}) backed by \texttt{data/tipi\_official\_v2026.sqlite} with five exact strata: \textbf{100 coherent}, \textbf{60 gross errors} (cross-chapter), \textbf{80 fine errors} (intra-chapter), \textbf{40 ambiguous} (generic descriptions requiring abstention), and \textbf{20 out-of-subset NCMs} (synthetic \texttt{99xx} codes absent from the 81-code catalog).
 
-We evaluate four controlled configurations in \texttt{benchmarks/run\_semantic\_ablation.py}:
-(\textbf{A})~Qwen baseline (no RAG, no GBNF);
-(\textbf{B})~Qwen + SQLite TIPI/FTS5 RAG (no GBNF);
-(\textbf{C})~Qwen + Grammar-Constrained Decoding GBNF (no RAG); and
-(\textbf{D})~Full F3-Tax (Qwen + SQLite TIPI/FTS5 RAG + GBNF).
+\paragraph{Catalog Coverage and Audited Label Simplifications.}
+Direct SQLite inspection confirms \textbf{81 active NCM codes across 21 chapters} (correcting an outdated comment in \texttt{build\_datasets.py} that cited 72 codes / 18 chapters), covering $\approx 0.78\%$ of Brazil's $\approx 10{,}400+$ official TIPI entries. Descriptions were manually curated from Decreto n\textsuperscript{o}~11.158/2022 and GECEX updates with explanatory commercial synonyms added in parentheses. An independent label check against the official TIPI (\texttt{results/v2\_catalog\_provenance\_audit.json}) identified \textbf{22 unique cases} with simplified or officially divergent labels: (i)~\texttt{8443.32.31} denotes liquid inkjet printers ($\le 420\,\text{mm}$) in official TIPI rather than laser printers (8 cases); (ii)~amoxicillin formally belongs to penicillin subitem \texttt{3004.10.12} rather than residual \texttt{3004.20.99} (3 cases); (iii)~paracetamol (\texttt{3004.90.45}) and dipyrone (\texttt{3004.90.69}) are aggregated under \texttt{3004.90.99} (5 cases); (iv)~15.6-inch laptops ($\approx 670\,\text{cm}^2$) exceed the $560\,\text{cm}^2$ screen threshold of \texttt{8471.30.12} and formally fall in \texttt{8471.30.19} (4 cases); and (v)~effervescent Vitamin~C (2 cases) is borderline between medicament (\texttt{3004.50.90}) and supplement (\texttt{2106.90.30}). We preserve the original dataset untouched for exact audit continuity and disclose these simplifications explicitly.
+
+\subsection{Ablation, Reprocessing, Lexical Baseline, and Statistical Protocol}
+
+We evaluate four ablation configurations over the 300 cases ($1{,}200$ inferences): (\textbf{A})~Qwen baseline (no RAG, no GBNF); (\textbf{B})~Qwen + SQLite/FTS5 RAG (no GBNF); (\textbf{C})~Qwen + GBNF (no RAG); and (\textbf{D})~F3-Tax Full (Qwen + RAG + GBNF). Crucially, we preserve all 1,200 original records from commit \texttt{8ecb33a} (\texttt{results/ablation\_predictions.jsonl}, SHA-256 \texttt{e8492500...193186}) untouched and report \textit{both} the original \texttt{8ecb33a} outcomes and the versioned \textbf{deterministic v2 reprocessing} (\texttt{results/v2\_reprocessed\_metrics.json}) applying the hardened guardrails to the exact same 1,200 raw model strings without modifying prompts, retrieval, or weights. We further evaluate an independent non-neural SQLite FTS5/BM25 baseline in two variants: \textbf{raw FTS5/BM25} (without manual ERP expansion) and \textbf{ERP-expanded FTS5/BM25}.
+
+\paragraph{Dependence-Aware Statistical Inference.}
+Because product variants share underlying NCM families across strata (300 cases span \textbf{79 unique NCM clusters}, up to 9 cases/cluster; the 160 error cases span 77 clusters), naive binomial intervals underestimate variance. We therefore report \textbf{95\% cluster-bootstrap confidence intervals} ($B=10{,}000$, seed \texttt{2026}, resampled over NCM clusters) alongside Wilson 95\% intervals as an i.i.d.\ reference. Paired binary comparisons use exact two-sided McNemar tests plus cluster-bootstrap 95\% CIs on paired differences $\Delta$; paired latencies use two-sided Wilcoxon signed-rank tests. Note also a minor retrieval parameter discrepancy documented for full transparency: \texttt{run\_semantic\_ablation.py} invoked \texttt{top\_k=3} whereas \texttt{process\_nfe\_batch} invokes \texttt{top\_k=5}; however, \texttt{build\_rag\_validation\_prompt} always slices \texttt{candidates[:3]}, and both \texttt{top\_k=3} and \texttt{top\_k=5} retrieval latencies are profiled separately below.
 
 % ============================================================================
 % V. RESULTS AND DISCUSSION
 % ============================================================================
 \section{Results and Discussion}
 
-\subsection{Low-Memory Overhead Ingestion Scalability (Dual Heap + Native RSS)}
+\subsection{Bounded Ingestion Scalability and Full Neural Process RSS}
 
-Table~\ref{tab:ingestion_scalability} reports the dual memory profiling results as the XML corpus scales $20\times$ from 50 files (0.75\,MB, 1,250 items) to 1,000 files (15.01\,MB, 25,000 items). Across this $20\times$ expansion, peak Python heap memory (via \texttt{tracemalloc}) grew by a negligible factor of $1.0002\times$ (stabilizing at $636.9\,\text{KiB}$). Crucially, the native OS Resident Set Size (RSS via \texttt{psutil}), which captures the underlying \texttt{libxml2} C allocations unseen by Python's garbage collector, exhibited a maximum peak growth ratio of just $1.0018\times$ (stabilizing at $67.2\,\text{MiB}$). This dual-metric validation confirms that backward sibling pruning (Eq.~\eqref{eq:pruning}) achieves strict low-memory overhead ingestion without hidden DOM accumulation at the C level.
+Table~\ref{tab:ingestion_scalability} reproduces the preserved dual-memory ingestion benchmark (\texttt{results/lxml\_benchmark\_results.json}) scaling $20\times$ from 50 to 1,000 XMLs (1,250 to 25,000 items). Across this $20\times$ expansion, peak Python heap stabilized at $636.9\,\text{KiB}$ ($1.0002\times$) and native process RSS stabilized at $67.25\,\text{MiB}$ ($1.0018\times$). Ingesting 25,000 items required \textbf{20.9006\,s}, yielding \textbf{1,196.14\,items/s} and \textbf{836.02\,$\mu$s/item} (reconciling and correcting an earlier stale figure of $629.60\,\mu\text{s/item}$).
 
 \begin{table*}[t]
   \centering
-  \caption{Streaming NF-e XML Ingestion Memory Scalability (\texttt{src/nfe\_ingestion.py}, 25 items/NF-e, \texttt{batch\_size=64}, 4 \texttt{xmlns} variants). Native RSS columns capture \texttt{libxml2} C allocations alongside Python Heap (\texttt{tracemalloc}).}
+  \caption{Preserved Streaming NF-e XML Ingestion Memory Scalability (\texttt{results/lxml\_benchmark\_results.json}, 25 items/NF-e, \texttt{batch\_size=64}, 4 \texttt{xmlns} variants). Bounded $O(1)$ memory applies strictly to this ingestion stage under the tested conditions.}
   \label{tab:ingestion_scalability}
   \resizebox{\textwidth}{!}{%
-  \begin{tabular}{rrrrrrrrr}
+  \begin{tabular}{rrrrrrrrrr}
     \toprule
-    \textbf{XMLs} & \textbf{Disk (MB)} & \textbf{Items} & \textbf{Batches} & \textbf{Heap Final (KiB)} & \textbf{Heap Peak (KiB)} & \textbf{Native RSS Peak (MiB)} & \textbf{RSS $\Delta$Peak (MiB)} & \textbf{Time (s)} \\
+    \textbf{XMLs} & \textbf{Disk (MB)} & \textbf{Items} & \textbf{Batches} & \textbf{Heap Peak (KiB)} & \textbf{RSS Base (MiB)} & \textbf{RSS Peak (MiB)} & \textbf{RSS $\Delta$Peak (MiB)} & \textbf{Time (s)} & \textbf{Throughput (items/s)} \\
     \midrule
-    50    & 0.75  & 1,250  & 20  & 181.1 & \textbf{636.8} & 67.1 & 1.32 & 1.04  \\
-    250   & 3.75  & 6,250  & 98  & 201.9 & \textbf{636.9} & 67.2 & 0.07 & 5.59  \\
-    1,000 & 15.01 & 25,000 & 391 & 196.7 & \textbf{636.9} & 67.2 & 0.03 & 20.90 \\
+    50    & 0.75  & 1,250  & 20  & 636.78 & 65.81 & 67.13 & 1.32 & 1.0437  & 1,197.61 \\
+    250   & 3.75  & 6,250  & 98  & 636.86 & 67.15 & 67.22 & 0.07 & 5.5923  & 1,117.62 \\
+    1,000 & 15.01 & 25,000 & 391 & 636.90 & 67.22 & 67.25 & 0.03 & 20.9006 & 1,196.14 \\
     \midrule
-    \multicolumn{4}{l}{\textit{Scaling Ratio ($20\times$ Volume: $50 \to 1{,}000$ XMLs)}} & $1.09\times$ & \textbf{$1.0002\times$ ($O(1)$)} & \textbf{$1.0018\times$} & -- & $20.02\times$ \\
+    \multicolumn{4}{l}{\textit{Scaling Ratio ($20\times$ Volume: $50 \to 1{,}000$ XMLs)}} & \textbf{$1.0002\times$} & -- & \textbf{$1.0018\times$} & -- & $20.03\times$ & \textbf{$836.02\,\mu\text{s/item}$} \\
     \bottomrule
   \end{tabular}%
   }
 \end{table*}
 
-\subsection{Neural vs.\ Symbolic Latency Asymmetry}
+\paragraph{Live Full Neural Execution RSS.}
+To measure real end-to-end memory rather than extrapolating from ingestion alone, \texttt{benchmarks/profile\_stages\_and\_rss.py} profiled \texttt{psutil} RSS during a live 10-item stratified end-to-end execution of \texttt{process\_nfe\_batch} with \texttt{Qwen2.5-3B-Instruct-Q4\_K\_M} (\texttt{use\_mmap=True}, \texttt{n\_ctx=1536}): process RSS started at $98.05\,\text{MiB}$, rose negligibly to $98.11\,\text{MiB}$ after opening SQLite, jumped to $2{,}740.23\,\text{MiB}$ ($2.68\,\text{GB}$) after loading the GGUF model ($1.75\,\text{s}$), reached a sampled peak of \textbf{3,390.80\,MiB (3.311\,GB)} across inference (OS peak working set \textbf{3,406.03\,MiB / 3.326\,GB}), and returned to $105.89\,\text{MiB}$ after \texttt{router.close()}. Total neural RSS stays below the $3.5\,\text{GB}$ workstation budget on 16\,GB RAM, but is clearly dominated by mapped model weights and KV buffers rather than $O(1)$ ingestion buffers.
 
-Table~\ref{tab:latency_breakdown} summarizes the per-item latency and throughput across every pipeline stage on the Intel Core i7 11th Gen CPU. The empirical contrast is stark: while GBNF-constrained inference with \texttt{Qwen2.5-3B-Instruct-Q4\_K\_M} requires a median of \textbf{9.18\,s/item} ($6.54\,\text{items/min}$), the combined deterministic symbolic layer---encompassing both the indexed SQLite3 TIPI lookup and the exact \texttt{Decimal} CBS/IBS tax simulation---executes in just \textbf{3.86\,$\mu$s/item}. This represents a \textbf{$2.37 \times 10^{6}\times$ speed advantage} for the symbolic engine, validating the offloading of regulatory retrieval and financial arithmetic to deterministic code.
+\subsection{Reconciled Per-Stage Latency Breakdown}
+
+An earlier manuscript version reported an isolated $3.86\,\mu\text{s}$ microbenchmark (exact lookup + \texttt{Decimal}) as if it represented full symbolic and FTS5 RAG overhead ($<0.00005\%$). Table~\ref{tab:latency_breakdown} retires that conflation and separates all nine pipeline stages with mean, median, and p95 latencies (\texttt{results/v2\_latency\_memory\_profile.json}).
 
 \begin{table*}[t]
   \centering
-  \caption{Per-Item Latency and Throughput Breakdown on Edge CPU (Intel Core i7 11th Gen, 16\,GB RAM, \texttt{n\_gpu\_layers=0}).}
+  \caption{Reconciled Per-Stage Latency Breakdown (Mean, Median, and p95) on Edge CPU (Intel Core i7 11th Gen, 16\,GB RAM, \texttt{n\_gpu\_layers=0}). Isolated deterministic stages profiled over 300 cases $\times$ 10 repeats ($n=3{,}000$); in-situ RAG and neural inference from the preserved 1,200 ablation records ($n=300$/config).}
   \label{tab:latency_breakdown}
   \resizebox{\textwidth}{!}{%
-  \begin{tabular}{llrrr}
+  \begin{tabular}{llrrrr}
     \toprule
-    \textbf{Pipeline Stage} & \textbf{Mechanism / Runtime} & \textbf{Mean Latency / Item} & \textbf{Throughput} & \textbf{Share of E2E} \\
+    \textbf{Pipeline Stage} & \textbf{Measurement Scope / Mechanism} & \textbf{Mean} & \textbf{Median} & \textbf{p95} & \textbf{Unit} \\
     \midrule
-    XML Streaming Ingestion & \texttt{lxml.iterparse} + Pydantic v2 & $629.60\,\mu\text{s}$ ($0.63\,\text{ms}$) & $1{,}588.3\,\text{items/s}$ & $0.0069\%$ \\
-    \textbf{Symbolic RAG + Math} & \textbf{SQLite3 Index + \texttt{Decimal} Profile} & \textbf{3.86\,$\mu$s} & \textbf{259,067\,items/s} & \textbf{0.000042\%} \\
-    \textbf{Neural Semantic Audit} & \textbf{Qwen2.5-3B-Q4\_K\_M + GBNF (CPU)} & \textbf{9.18\,s} ($9.18\times 10^6\,\mu\text{s}$) & \textbf{6.54\,items/min} & \textbf{99.9930\%} \\
+    1. XML Streaming Ingestion & Preserved 25,000-item run (\texttt{lxml.iterparse}) & 836.02 & -- & -- & $\mu$s/item \\
+    2. Exact SQLite Lookup & \texttt{NcmLookupService.get\_entry} ($n=3{,}000$) & 6.80 & 6.90 & 7.10 & $\mu$s \\
+    3a. FTS5/BM25 Search (\texttt{top\_k=3}) & \texttt{search\_ncm\_candidates} ($n=3{,}000$) & 72.72 & 71.50 & 108.20 & $\mu$s \\
+    3b. FTS5/BM25 Search (\texttt{top\_k=5}) & \texttt{search\_ncm\_candidates} ($n=3{,}000$) & 72.37 & 71.10 & 109.50 & $\mu$s \\
+    3c. Combined RAG (warm, \texttt{top\_k=3} / \texttt{5}) & \texttt{lookup\_with\_fts5\_fallback} ($n=3{,}000$) & 92.95 / 92.57 & 91.80 / 90.65 & 129.70 / 130.21 & $\mu$s \\
+    3d. Combined RAG (in-situ Config B / D) & Logged interleaved with LLM ($n=300$) & 321.38 / 258.78 & 274.50 / \textbf{253.50} & 469.10 / 346.05 & $\mu$s \\
+    4. Prompt Assembly & \texttt{format\_item\_prompt} ($n=3{,}000$) & 1.52 & 1.50 & 2.10 & $\mu$s \\
+    5a. Neural Inference (Config A / C) & Qwen2.5-3B no-RAG (no GBNF / +GBNF) & 6,169.7 / 6,789.3 & 6,145.7 / 6,797.7 & 7,285.2 / 8,073.4 & ms \\
+    5b. Neural Inference (Config B / D) & Qwen2.5-3B +RAG (no GBNF / +GBNF) & 7,927.9 / 9,230.9 & 7,851.4 / \textbf{9,177.7} & 10,363.7 / 11,803.9 & ms \\
+    6. Post-Processing \& Guardrails & \texttt{evaluate\_raw\_output\_with\_guards} ($n=3{,}000$) & 17.56 & 14.50 & 26.20 & $\mu$s \\
+    7. Illustrative \texttt{Decimal} Simulation & \texttt{CbsIbsCalculator.calculate} ($n=3{,}000$) & 4.90 & 2.10 & 2.20 & $\mu$s \\
+    8. DB Assembly \& JSON Serialization & \texttt{assemble\_final\_db\_record} + \texttt{to\_db\_json} & 18.11 & 16.90 & 18.40 & $\mu$s \\
     \midrule
-    \textbf{End-to-End Hybrid Engine} & \textbf{Complete F3-Tax Pipeline} & \textbf{$\approx$ 9.18\,s} & \textbf{6.54\,items/min} & \textbf{100.00\%} \\
+    \textbf{Total Deterministic Non-Neural} & \textbf{Stages 1+3c+4+6+7+8 (or w/ in-situ 3d)} & -- & \textbf{962.8} (1,124.5) & -- & $\mu$s \\
+    \textbf{End-to-End Hybrid (Config B / D)} & \textbf{Complete Pipeline (Non-neural $\approx 0.01\%$)} & -- & \textbf{7.85 / 9.18} & \textbf{10.36 / 11.80} & s \\
     \bottomrule
   \end{tabular}%
   }
 \end{table*}
 
-\subsection{300-Case Semantic Ablation Study (Configs A, B, C, D)}
+Two insights emerge from Table~\ref{tab:latency_breakdown}: (i)~warm isolated FTS5/BM25 retrieval takes $\approx 71.5\,\mu\text{s}$ (virtually identical for \texttt{top\_k=3} and \texttt{top\_k=5}), while in-situ RAG retrieval logged during full Config~D execution shows a higher median of \textbf{253.5\,$\mu$s} (mean $258.8\,\mu\text{s}$, p95 $346.1\,\mu\text{s}$) due to CPU cache eviction across multi-second LLM calls; and (ii)~summing all deterministic non-neural stages (ingestion + RAG + prompt + guardrails + \texttt{Decimal} + serialization) yields $\approx 0.96$--$1.12\,\text{ms/item}$ ($\approx 0.0105\%$--$0.0123\%$ of end-to-end latency), confirming extreme neural dominance without relying on an understated $3.86\,\mu\text{s}$ microbenchmark.
 
-Tables~\ref{tab:ablation_300} and~\ref{tab:ablation_breakdown} report the results of the 300-case ablation study. The impact of the SQLite TIPI/FTS5 RAG is profound: Exact Corrected NCM accuracy surges from a baseline of 1.3\% (Configs A/C) to 91.3\% (Configs B/D). Without RAG, the quantized SLM hallucinates NCM codes almost entirely. The FTS5 BM25 fallback successfully recovered 60.0\% of cases declaring invalid NCMs. Precision on semantic coherence reached 100\% (1.000) under Config D, meaning no coherent item was falsely flagged as incorrect. Recall (0.390) reflects the system's aggressive abstention rate (25.0\%) designed to force human-in-the-loop review on fine-grained intra-chapter ambiguities (Ambiguous Recall reached 65.0\%). Grammar-Constrained Decoding (GBNF) added roughly 1.3 seconds of median latency over baseline but ensured 100\% final JSON schema validity, preventing identical-code corrections and reducing false abstention slightly (18.85\% in D vs. 19.23\% in B).
+\subsection{300-Case Semantic Audit: Decision Matrices, Separated Metrics, and Reprocessing}
+
+Independent auditing of the 1,200 preserved predictions from commit \texttt{8ecb33a} exposed two critical reporting defects in the prior draft: (i)~interpreting ``100\% coherence precision'' as ``no coherent item was falsely flagged as incorrect,'' when in reality 100\% precision ($39/39$) means zero \textit{error} cases were accepted as coherent, whereas among the 100 truly coherent items in Config~D only \textbf{39} were accepted, \textbf{46} were abstained, and \textbf{15} were wrongly flagged incoherent; and (ii)~the presence of \textbf{18 records} in Configs~B/D (and \textbf{136} in A/C) exhibiting the inconsistent state \texttt{is\_ncm\_coherent=false}, \texttt{needs\_human\_review=false}, and \texttt{corrected\_ncm=null}, plus \textbf{3} out-of-catalog proposed NCMs in Config~D (\texttt{51021000}, \texttt{49241000}, \texttt{41111000}).
+
+Table~\ref{tab:decision_matrices} presents the complete decision matrices with absolute denominators across all five strata for both the preserved \texttt{8ecb33a} records and the deterministic \textbf{v2 guardrail reprocessing} over the exact same 1,200 raw outputs. Table~\ref{tab:ablation_metrics} separates the four metric families---coherence acceptance, error detection, exact NCM correction, and abstention/coverage---together with 95\% cluster-bootstrap CIs.
 
 \begin{table*}[t]
   \centering
-  \caption{300-Case Semantic Audit Ablation Results across Configurations A--D (\texttt{data/benchmark\_300\_cases.json}, \texttt{Qwen2.5-3B-Instruct-Q4\_K\_M}, CPU-only, $T=0.0$).}
-  \label{tab:ablation_300}
+  \caption{Complete 5-Stratum Decision Matrices with Absolute Counts and Abstention across Preserved \texttt{8ecb33a} Outputs and Deterministic \textbf{v2} Guardrail Reprocessing (identical 1,200 raw model strings). ``Inv.\ State'' denotes inconsistent \texttt{(incoh=false, rev=false, ncm=null)} records, eliminated completely in v2. After v2 catalog validation, B and D yield identical decision counts.}
+  \label{tab:decision_matrices}
   \resizebox{\textwidth}{!}{%
-  \begin{tabular}{llrrrrrrrr}
+  \begin{tabular}{llrrrrrrr}
     \toprule
-    \textbf{Cfg} & \textbf{Configuration} & \textbf{Prec.} & \textbf{Rec.} & \textbf{F1} & \textbf{Exact NCM Acc.} & \textbf{Abst.\ Rate} & \textbf{Med.\ Lat.\ (s)} & \textbf{Raw JSON (\%)} & \textbf{Post JSON (\%)} \\
+    \textbf{Evaluation View \& Config} & \textbf{Ground-Truth Stratum ($N$)} & \textbf{Accept Coh.} & \textbf{Corr.\ Exact} & \textbf{Corr.\ Wrong} & \textbf{Inv.\ State} & \textbf{Abstained} & \textbf{Error} & \textbf{Row Sum} \\
     \midrule
-    A & Qwen Baseline (no RAG, no GBNF) & 0.444 & 0.120 & 0.189 & 1.3\% & 45.0\% & 6.15 & 96.7\% & 100.0\% \\
-    B & Qwen + TIPI/FTS5 RAG (no GBNF)  & 1.000 & 0.390 & 0.561 & 91.3\% & 25.3\% & 7.85 & 81.3\% & 100.0\% \\
-    C & Qwen + GBNF (no RAG)            & 0.444 & 0.120 & 0.189 & 1.3\% & 45.0\% & 6.80 & 96.7\% & 100.0\% \\
-    D & \textbf{F3-Tax Full (RAG + GBNF)} & \textbf{1.000} & \textbf{0.390} & \textbf{0.561} & \textbf{91.3\%} & \textbf{25.0\%} & \textbf{9.18} & \textbf{81.7\%} & \textbf{100.0\%} \\
+    \multirow{5}{*}{\textbf{Original \texttt{8ecb33a} -- Config D} (RAG+GBNF)}
+      & Coherent ($N=100$)    & 39 & 0  & 12 & 3  & 46 & 0 & 100 \\
+      & Gross Error ($N=60$)  & 0  & 57 & 1  & 0  & 2  & 0 & 60  \\
+      & Fine Error ($N=80$)   & 0  & 77 & 2  & 0  & 1  & 0 & 80  \\
+      & Invalid NCM ($N=20$)  & 0  & 12 & 0  & 8  & 0  & 0 & 20  \\
+      & Ambiguous ($N=40$)    & 0  & 0  & 7  & 7  & 26 & 0 & 40  \\
+    \midrule
+    \multirow{5}{*}{\textbf{Original \texttt{8ecb33a} -- Config B} (RAG, no GBNF)}
+      & Coherent ($N=100$)    & 39 & 0  & 11 & 3  & 47 & 0 & 100 \\
+      & Gross / Fine / Inv.\ ($160$) & 0 & 146 & 3 & 8 & 3 & 0 & 160 \\
+      & Ambiguous ($N=40$)    & 0  & 0  & 7  & 7  & 26 & 0 & 40  \\
+    \midrule
+    \multirow{5}{*}{\textbf{Original \texttt{8ecb33a} -- Configs A \& C} (no RAG)}
+      & Coherent ($N=100$)    & 12 & 0  & 0  & 42 & 46 & 0 & 100 \\
+      & Gross / Fine / Inv.\ ($160$) & 15 & 2 & 0 & 92 & 51 & 0 & 160 \\
+      & Ambiguous ($N=40$)    & 0  & 0  & 0  & 2  & 38 & 0 & 40  \\
+    \midrule
+    \multirow{5}{*}{\textbf{v2 Reprocessed -- Configs B \& D} (Hardened Guards)}
+      & Coherent ($N=100$)    & 39 & 0  & 10 & \textbf{0} & 51 & 0 & 100 \\
+      & Gross Error ($N=60$)  & 0  & 57 & 1  & \textbf{0} & 2  & 0 & 60  \\
+      & Fine Error ($N=80$)   & 0  & 77 & 2  & \textbf{0} & 1  & 0 & 80  \\
+      & Invalid NCM ($N=20$)  & 0  & 12 & 0  & \textbf{0} & 8  & 0 & 20  \\
+      & Ambiguous ($N=40$)    & 0  & 0  & 6  & \textbf{0} & 34 & 0 & 40  \\
+    \midrule
+    \multirow{3}{*}{\textbf{v2 Reprocessed -- Configs A \& C} (Hardened Guards)}
+      & Coherent ($N=100$)    & 12 & 0  & 0  & \textbf{0} & 88 & 0 & 100 \\
+      & Gross / Fine / Inv.\ ($160$) & 14 & 2 & 0 & \textbf{0} & 144 & 0 & 160 \\
+      & Ambiguous ($N=40$)    & 0  & 0  & 0  & \textbf{0} & 40 & 0 & 40  \\
     \bottomrule
   \end{tabular}%
   }
 \end{table*}
 
-\begin{table}[t]
+\begin{table*}[t]
   \centering
-  \caption{Error-Stratum Breakdown of Exact Corrected NCM Accuracy and Ambiguous Abstention Recall across Configurations A--D.}
-  \label{tab:ablation_breakdown}
-  \resizebox{\columnwidth}{!}{%
-  \begin{tabular}{lrrrr}
+  \caption{Separated Metric Families across Configurations A--D (Preserved \texttt{8ecb33a} vs.\ Deterministic \textbf{v2} Reprocessing). Confidence intervals are 95\% cluster-bootstrap ($B=10{,}000$, clustered over NCM families). Raw JSON syntax validity was 100.0\% (300/300) and post-processed validity was 100.0\% (300/300) across all four configurations.}
+  \label{tab:ablation_metrics}
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{lrrrrrrrrrrr}
     \toprule
-    \textbf{Cfg} & \textbf{Gross (60)} & \textbf{Fine (80)} & \textbf{Invalid (20)} & \textbf{Ambig.\ Rec.\ (40)} \\
+    \textbf{View / Cfg} & \textbf{Coh.\ Prec.} & \textbf{Coh.\ Rec.} & \textbf{Coh.\ F1} & \textbf{Err.\ Det.\ P / R / F1} & \textbf{Exact NCM (160) [95\% CI]} & \textbf{Sel.\ Exact} & \textbf{Cov.\ (300)} & \textbf{Amb.\ Rec.\ (40)} & \textbf{Inv.\ St.} & \textbf{Raw Ctr.\ (\%)} \\
     \midrule
-    A & 1.7\% & 0.0\% & 5.0\% & 95.0\% \\
-    B & 95.0\% & 96.2\% & 60.0\% & 65.0\% \\
-    C & 1.7\% & 0.0\% & 5.0\% & 95.0\% \\
-    D & \textbf{95.0\%} & \textbf{96.2\%} & \textbf{60.0\%} & \textbf{65.0\%} \\
+    Orig.\ A & 12/27 (44.4\%) & 12/100 & 0.189 & 69.1 / 58.8 / 0.635 & 2/160 (1.3\%) [0.0, 4.0] & 2/2 & 55.0\% & 38/40 (95.0\%) & 136 & 96.67 \\
+    Orig.\ B & 39/39 (100\%)  & 39/100 & 0.561 & 91.9 / 98.1 / 0.949 & 146/160 (91.3\%) [86.2, 95.6] & 146/149 & 74.7\% & 26/40 (65.0\%) & 18  & 81.33 \\
+    Orig.\ C & 12/27 (44.4\%) & 12/100 & 0.189 & 69.1 / 58.8 / 0.635 & 2/160 (1.3\%) [0.0, 4.0] & 2/2 & 55.0\% & 38/40 (95.0\%) & 136 & 96.67 \\
+    Orig.\ D & 39/39 (100\%)  & 39/100 & 0.561 & 91.3 / 98.1 / 0.946 & 146/160 (91.3\%) [86.2, 95.6] & 146/149 & 75.0\% & 26/40 (65.0\%) & 18  & 81.67 \\
+    \midrule
+    v2 A / C & 12/26 (46.2\%) & 12/100 & 0.190 & 100.0 / 1.3 / 0.025 & 2/160 (1.3\%) [0.0, 4.0] & 2/2 & 9.3\%  & 40/40 (100\%)  & \textbf{0} & 51.00 \\
+    \textbf{v2 B / D} & \textbf{39/39 (100\%)} & \textbf{39/100} & \textbf{0.561} & \textbf{93.7 / 93.1 / 0.934} & \textbf{146/160 (91.3\%) [86.2, 95.6]} & \textbf{146/149 (98.0\%)} & \textbf{68.0\%} & \textbf{34/40 (85.0\%)} & \textbf{0} & \textbf{74.67} \\
     \bottomrule
   \end{tabular}%
   }
-\end{table}
+\end{table*}
 
-\subsection{Operational Scope and Limitations}
+\paragraph{Key Statistical \& Guardrail Findings.}
+First, local SQLite/FTS5 RAG produces a massive paired improvement on exact NCM correction (B vs.\ A and D vs.\ C: 144 vs.\ 0 discordant pairs, exact McNemar $p = 8.97 \times 10^{-44}$, $\Delta = +90.00\,\text{pp}$, cluster-bootstrap 95\% CI $[+84.66, +94.81]\,\text{pp}$) and coherent-item acceptance (32 vs.\ 5 discordant pairs, McNemar $p = 7.43 \times 10^{-6}$, $\Delta = +27.00\,\text{pp}$). Second, conditional on non-abstained error items receiving a proposed correction, selective exact accuracy in v2 B/D reaches \textbf{146/149 (97.99\%)} (Gross: 57/60 = 95.0\%; Fine: 77/80 = 96.25\%; Invalid: 12/20 = 60.0\%). Third, enforcing deterministic v2 invariants eliminates all 18 invalid states and all 3 out-of-catalog proposals in Config~D (\texttt{IDENTICAL\_TO\_ORIGINAL}: 55 triggers; \texttt{INCOHERENT\_WITHOUT\_CORRECTION}: 18 triggers; \texttt{OUT\_OF\_CATALOG}: 3 triggers), reducing false alarms on coherent items from 15/100 to 10/100 and raising ambiguous abstention recall from 26/40 (65.0\%) to \textbf{34/40 (85.0\%, 95\% CI [72.5\%, 95.0\%])} at a global coverage of 68.0\% (204/300; non-ambiguous coverage 76.15\%, 198/260). Notably, coherence recall remains a major limitation (39/100 = 39.0\%, 95\% cluster-bootstrap CI [27.4\%, 50.5\%]): 51 coherent items are conservatively routed to human review (46 originally due to identical-NCM self-correction triggers + 5 newly caught by v2 invariants/catalog checks).
 
-F3-Tax is designed for asynchronous SME batch auditing, master-catalog deduplication, and pre-filing fiscal triage rather than sub-second point-of-sale checkout. Two fundamental boundaries govern deployment (detailed further in \texttt{LIMITATIONS.md}):
+\subsection{GBNF Runtime Audit and Negative Empirical Finding}
+
+To verify whether GBNF was genuinely active in Configs~C/D despite near-identical outputs, we conducted a dedicated runtime audit (\texttt{benchmarks/audit\_gbnf\_runtime.py}, logged in \texttt{results/v2\_gbnf\_runtime\_audit.json}):
+\begin{itemize}
+  \item \textbf{Compilation \& Forwarding Verified:} \texttt{llama-cpp-python==0.3.38} compiled \texttt{TaxSemanticOutput} via \texttt{LlamaGrammar.from\_json\_schema} (compiled GBNF SHA-256 \texttt{5e4f70df...69a1dae9}) and forwarded the grammar object directly to \texttt{create\_chat\_completion}.
+  \item \textbf{Live Adversarial Proof:} Prompting the model explicitly to output free-form Portuguese prose (\textit{``NUNCA use JSON''}) yielded plain prose without GBNF, whereas enabling GBNF forced a strict 5-key JSON object matching the schema.
+  \item \textbf{Single Benchmark Divergence (\texttt{F3T-006}) Reproduced Live:} Across all 600 paired comparisons, Configs~A and~C produced \textbf{300/300 identical raw strings} and Configs~B and~D produced \textbf{299/300 identical raw strings}. In the sole divergent case (\texttt{F3T-006}, coherent gaming mouse \texttt{84716053}), unconstrained Config~B emitted the 4-digit CFOP as \texttt{"corrected\_ncm":"5102"} (caught by the regex guardrail and routed to review), whereas GBNF in Config~D enforced \texttt{\^{}[0-9]\{8\}\$} by padding four extra digits to emit an out-of-catalog code \texttt{"51021000"}---which bypassed regex-only validation until caught by our v2 catalog-membership guardrail!
+\end{itemize}
+
+\paragraph{Absence of Incremental Benefit.}
+Because few-shot prompted \texttt{Qwen2.5-3B-Instruct} already achieved \textbf{100.0\% raw JSON syntax validity} (300/300) without GBNF, grammar constraints provided \textbf{zero accuracy benefit} (D vs.\ B exact NCM: 0 vs.\ 0 discordant pairs, McNemar $p=1.000$; identical v2 decision matrices) and \textbf{did not} uniquely cause 100\% final validity (which was achieved equally by deterministic post-processing in Configs~A/B). Conversely, GBNF incurred a highly significant CPU latency penalty: \textbf{+1.33\,s median} in D vs.\ B ($9.18\,\text{s}$ vs.\ $7.85\,\text{s}$; paired median difference $+1{,}610.6\,\text{ms}$, Wilcoxon $p = 1.42 \times 10^{-40}$) and $+0.65\,\text{s}$ in C vs.\ A ($6.80\,\text{s}$ vs.\ $6.15\,\text{s}$, Wilcoxon $p = 3.26 \times 10^{-47}$). Inspection of the compiled GBNF revealed that Pydantic's \texttt{maxLength=150} constraint on \texttt{reasoning} expanded into 150 nested optional character rules \texttt{(char(...)?)?}, adding substantial per-token grammar-stack matching overhead on CPU. For well-instruction-tuned SLMs like Qwen2.5-3B, unconstrained decoding plus deterministic post-processing and catalog guardrails (Config~B + v2 guards) strictly dominates GBNF on this benchmark.
+
+\subsection{Independent Non-Neural Lexical Baseline (SQLite FTS5/BM25)}
+
+To disentangle retrieval strength from neural reasoning, Table~\ref{tab:lexical_baseline} evaluates two standalone non-neural SQLite FTS5/BM25 rankers (\texttt{benchmarks/run\_lexical\_baseline.py}) over the same 81-NCM catalog against the 160 expected-correction cases.
+
+\begin{table*}[t]
+  \centering
+  \caption{Standalone Non-Neural SQLite FTS5/BM25 Lexical Baseline vs.\ Neural RAG Configs B/D on the 160 Expected-Correction Cases. \textit{Important:} Tasks are \textbf{not equivalent}---BM25 performs retrieval-only ranking conditioned on knowing a correction is required, whereas B/D jointly perform coherence verification, ambiguity abstention, and text normalization.}
+  \label{tab:lexical_baseline}
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{lrrrrrrrrr}
+    \toprule
+    \textbf{Method (Task Scope)} & \textbf{R@1 / Top-1 (160)} & \textbf{95\% Cluster CI} & \textbf{R@3 (160)} & \textbf{R@5 (160)} & \textbf{MRR@5} & \textbf{Gross (60)} & \textbf{Fine (80)} & \textbf{Invalid (20)} & \textbf{Med.\ Lat.} \\
+    \midrule
+    FTS5/BM25 Raw (Retrieval only) & 138/160 (86.25\%) & [77.4\%, 94.1\%] & 97.50\% & 98.12\% & 0.917 & 53/60 (88.3\%) & 70/80 (87.5\%) & 15/20 (75.0\%) & \textbf{68.2\,$\mu$s} \\
+    FTS5/BM25 + ERP Exp.\ (Retrieval only) & 145/160 (90.62\%) & [83.5\%, 96.6\%] & 99.38\% & 100.0\% & 0.948 & 55/60 (91.7\%) & 73/80 (91.3\%) & 17/20 (85.0\%) & \textbf{76.5\,$\mu$s} \\
+    \midrule
+    Config B / D (v2 Joint Audit) & 146/160 (91.25\%) & [86.2\%, 95.6\%] & -- & -- & -- & 57/60 (95.0\%) & 77/80 (96.3\%) & 12/20 (60.0\%) & 7.85 / 9.18\,s \\
+    \bottomrule
+  \end{tabular}%
+  }
+\end{table*}
+
+Table~\ref{tab:lexical_baseline} yields a sobering, essential scientific finding: on this 81-code curated catalog, \textbf{SQLite FTS5/BM25 alone accounts for almost all exact-code retrieval performance}. ERP-expanded BM25 achieves 90.62\% top-1 accuracy (145/160) and 100.0\% Recall@5 in $76.5\,\mu\text{s}$---statistically indistinguishable from Config~B/D's 91.25\% (12 neural-only vs.\ 11 lexical-only wins, McNemar $p=1.000$, $\Delta = +0.63\,\text{pp}$, cluster-bootstrap 95\% CI $[-6.14, +8.18]\,\text{pp}$). Even raw BM25 without manual ERP expansions reaches 86.25\% top-1 (17 neural-only vs.\ 9 lexical-only, McNemar $p=0.169$, $\Delta = +5.00\,\text{pp}$, 95\% CI $[-2.63, +13.13]\,\text{pp}$). On the 20 out-of-subset NCMs, expanded BM25 actually outperforms B/D at top-1 (17/20 vs.\ 12/20) because the 3B SLM unnecessarily returned \texttt{null} on 8 cases despite receiving the right candidate in the prompt.
+
+Crucially, however, \textbf{retrieval and joint fiscal auditing are not equivalent tasks}: standalone BM25 cannot judge whether a declared NCM is coherent without an external calibrated threshold (its top-1 matched the declared NCM on only 84/100 coherent items), returned spurious candidate matches on 9/40 ambiguous generic descriptions, and cannot normalize ERP abbreviations or write human-readable audit justifications. On a full $\approx 10{,}400$-code TIPI catalog with dense lexical overlap, neural reranking and semantic entailment are expected to play a larger role---a hypothesis that remains to be tested at full catalog scale.
+
+\subsection{Operational Scope and Remaining Limitations}
+
+Deployment of F3-Tax is bounded by five explicit constraints (detailed in \texttt{LIMITATIONS.md}):
 \begin{enumerate}
-  \item \textbf{Complementary Audit Scope:} F3-Tax does not replace the official open-source \textit{Calculadora de Tributos da Receita Federal}~\cite{rfb_calculadora}. Its \texttt{TaxSimulationProfile} provides exact base-10 scenario simulation, whereas binding tax liabilities under EC~132/2023 and LC~214/2025 require the official RFB engine and complete \texttt{cClassTrib}/exception schedules.
-  \item \textbf{No Guarantee of 100\% Classification Accuracy:} Grammar-Constrained Decoding guarantees syntactic schema validity, not semantic infallibility. Quantized 3B models remain vulnerable to fine-grained intra-chapter ambiguities and noisy ERP abbreviations; therefore, explicit abstention (\texttt{needs\_human\_review}) and accountant-in-the-loop sign-off remain mandatory.
+  \item \textbf{Complementary Audit Positioning:} F3-Tax operates strictly upstream of the official RFB \textit{Calculadora de Tributos}~\cite{rfb_calculadora} (EC~132/2023, LC~214/2025, LC~227/2026) and never emits legally validated classifications.
+  \item \textbf{Compact Curated Catalog (81 NCMs / 21 Chapters):} Results on $\approx 0.78\%$ of the official TIPI---with 22 simplified/officially divergent labels documented---do not generalize automatically to the full $\approx 10{,}400+$ official nomenclature.
+  \item \textbf{Low Coherence Recall (39.0\%):} High precision on accepted coherent items (39/39) comes at the cost of routing 51/100 coherent items to human review and falsely proposing changes on 10/100, requiring further calibration before high-volume autonomous triage.
+  \item \textbf{No Incremental Benefit of GBNF Here:} GBNF added CPU latency ($+1.33\,\text{s}$) without improving accuracy or validity over deterministic post-processing; production deployments with instruction-tuned SLMs may prefer unconstrained decoding plus strict catalog guardrails.
+  \item \textbf{Asynchronous Batch Throughput Only:} At $7.85$--$9.18\,\text{s/item}$ on CPU, F3-Tax targets asynchronous batch auditing and ERP catalog hygiene rather than synchronous point-of-sale checkout.
 \end{enumerate}
 
 % ============================================================================
@@ -360,10 +425,10 @@ F3-Tax is designed for asynchronous SME batch auditing, master-catalog deduplica
 % ============================================================================
 \section{Conclusion}
 
-We presented \textbf{F3-Tax}, a frugal, CPU-only neuro-symbolic architecture for Brazilian NF-e fiscal invoice auditing on commodity 16\,GB edge workstations. By partitioning responsibilities across low-memory overhead \texttt{lxml} streaming ingestion (jointly profiled via \texttt{tracemalloc} and native \texttt{psutil} RSS), versioned SQLite TIPI RAG (\texttt{tipi\_official\_v2026.sqlite}) with FTS5 (BM25) candidate fallback, Grammar-Constrained Decoding (GBNF) over \texttt{Qwen2.5-3B-Instruct-Q4\_K\_M} with explicit human-review abstention, and configurable illustrative \texttt{decimal.Decimal} arithmetic, F3-Tax reduces reliance on parametric regulatory recall and eliminates IEEE~754 rounding drift while serving as a transparent complementary layer upstream of the official Receita Federal \textit{Calculadora de Tributos}.
+We presented and rigorously audited \textbf{F3-Tax}, a CPU-only neuro-symbolic architecture for Brazilian NF-e semantic auditing designed as a complementary layer upstream of the official Receita Federal \textit{Calculadora de Tributos}. Our controlled evaluation confirms that streaming \texttt{lxml} ingestion maintains bounded memory across a $20\times$ corpus expansion ($67.25\,\text{MiB}$ RSS, $836.0\,\mu\text{s/item}$), full neural execution fits within $3.31\,\text{GB}$ peak RSS on commodity 16\,GB workstations, SQLite/FTS5 grounding elevates 3B-SLM exact correction accuracy from 1.25\% to 91.25\% ($p = 8.97 \times 10^{-44}$), and hardened deterministic guardrails eliminate all inconsistent and out-of-catalog states while lifting ambiguous abstention recall to 85.0\%. Equally importantly, preserving negative and baseline results demonstrates that GBNF adds latency ($+1.33\,\text{s}$) without accuracy gain on this benchmark and that standalone SQLite FTS5/BM25 already achieves 86.25\%--90.62\% top-1 retrieval on the 81-code curated catalog. Scaling retrieval and neural verification to the complete $\approx 10{,}400$-code official RFB TIPI and improving coherent-item recall without sacrificing abstention safety remain the central priorities for future work.
 
 \paragraph{Artifacts Availability.}
-All source code (\texttt{src/}), unit tests (\texttt{tests/}), TIPI SQLite database and 300-case validation dataset (\texttt{data/}), ablation runner (\texttt{benchmarks/}), documentation (\texttt{LIMITATIONS.md}, \texttt{REPRODUCIBILITY.md}, \texttt{CITATION.cff}, \texttt{LICENSE}), and manuscript sources (\texttt{paper/}) are distributed under the MIT License at \url{https://github.com/henrique-polybee/f3-tax}.
+All code (\texttt{src/}), automated tests (\texttt{tests/}), preserved original \texttt{8ecb33a} records and versioned v2 audit outputs (\texttt{results/}), cryptographic hash manifest (\texttt{results/hashes\_manifest.json}), exact dependency lockfile (\texttt{requirements-lock.txt}), and manuscript sources (\texttt{paper/}) are released under the MIT License at \url{https://github.com/henrique-polybee/f3-tax}.
 
 % ============================================================================
 % VII. REPRODUCIBILITY AND OPEN SCIENCE
@@ -371,30 +436,30 @@ All source code (\texttt{src/}), unit tests (\texttt{tests/}), TIPI SQLite datab
 \section{Reproducibility and Open Science}
 \label{sec:reproducibility}
 
-All experiments and unit invariants are deterministically reproducible on any commodity x86\_64 or ARM64 workstation running Python~3.10+ with 16\,GB RAM and no discrete GPU:
+All deterministic reprocessing, lexical baselines, unit tests, and hash verifications reproduce bit-for-bit on Python~3.14 using the pinned lockfile (\texttt{requirements-lock.txt}) and cryptographic manifest (\texttt{results/hashes\_manifest.json}). For live neural re-execution (\texttt{Qwen2.5-3B-Instruct-Q4\_K\_M.gguf}, revision \texttt{7dabda4d13d513e3e842b20f0d435c732f172cbe}, SHA-256 \texttt{626b4a66...a9615c62d}), greedy decoding ($T=0.0$, \texttt{seed=42}) is deterministic on identical hardware/binaries, though minor token-level drift may occur across distinct CPU ISAs (AVX2/AVX-512/NEON) or BLAS builds; we therefore avoid universal cross-hardware determinism claims.
 
 \begin{lstlisting}[style=bashstyle]
-# 1. Clone repository & install CPU-only dependencies
+# 1. Clone repository & install exact pinned CPU dependencies
 git clone https://github.com/henrique-polybee/f3-tax.git
-cd f3-tax
-pip install lxml pydantic psutil huggingface-hub pytest
-pip install llama-cpp-python \
-  --only-binary=llama-cpp-python \
-  --extra-index-url \
-  https://abetlen.github.io/llama-cpp-python/whl/cpu
+cd f3-tax && git checkout review/major-revision
+pip install lxml==6.2.1 pydantic==2.12.4 psutil==7.2.2 \
+  huggingface_hub==1.11.0 numpy==2.3.5 pytest==9.0.1 pypdf==6.4.1
+pip install llama-cpp-python==0.3.38 --only-binary=llama-cpp-python \
+  --extra-index-url https://abetlen.github.io/llama-cpp-python/whl/cpu
 
-# 2. Verify TIPI SQLite v2026, 300-case dataset & unit tests
-python data/build_datasets.py
+# 2. Verify preserved artifact SHA-256 hashes & guardrail unit tests
 python -m pytest -v tests/
 
-# 3. Dual memory benchmark (Python Heap + Native RSS)
-python src/nfe_ingestion.py
+# 3. Reproduce v2 deterministic reprocessing, matrices, CIs & paired tests
+python benchmarks/reprocess_and_evaluate_v2.py
 
-# 4. Symbolic RAG (TIPI + FTS5/BM25) & Decimal benchmark
-python src/symbolic_engine.py
+# 4. Reproduce standalone FTS5/BM25 lexical baseline & catalog audit
+python benchmarks/run_lexical_baseline.py
+python benchmarks/audit_catalog_and_labels.py
 
-# 5. 300-case 4-configuration ablation study (A/B/C/D)
-python benchmarks/run_semantic_ablation.py
+# 5. Reproduce GBNF runtime audit & separated latency + live RSS profile
+python benchmarks/audit_gbnf_runtime.py
+python benchmarks/profile_stages_and_rss.py
 \end{lstlisting}
 
 % ============================================================================
@@ -402,12 +467,13 @@ python benchmarks/run_semantic_ablation.py
 % ============================================================================
 \section{Declaration of AI-Assisted Research and Engineering Tooling}
 
-In accordance with Polybee AI Research Laboratory open-science standards, the author discloses that \textbf{Antigravity App v2} and \textbf{Gemini} were employed as AI-assisted engineering and research tooling during software refactoring, test synthesis, benchmark orchestration, and \LaTeX{} manuscript editing. All architectural decisions, experimental protocols, verification checks, and scientific claims were directed, audited, and approved by the author (Henrique Oliveira), who assumes full scholarly responsibility for this work.
+In accordance with Polybee AI Research Laboratory open-science standards, the author discloses that \textbf{Antigravity App v2} and \textbf{Gemini} were used as AI-assisted engineering and research tooling during software refactoring, automated test synthesis, statistical audit scripting, and \LaTeX{} manuscript revision. All architectural decisions, experimental protocols, independent verification checks, negative-result disclosures, and scientific claims were directed, audited, and approved by the author (Henrique Oliveira), who assumes full scholarly responsibility for this work.
 
 % ============================================================================
 % REFERENCES
 % ============================================================================
-\begin{thebibliography}{15}
+{\small
+\begin{thebibliography}{16}
 
 \bibitem{sefaz_nfe}
 ENCAT / Secretaria da Fazenda (SEFAZ),
@@ -416,8 +482,8 @@ Portal Nacional da NF-e, Minist\'{e}rio da Fazenda, Brazil, 2023.
 
 \bibitem{rfb_tipi}
 Receita Federal do Brasil (RFB),
-``Tabela de Incid\^{e}ncia do Imposto sobre Produtos Industrializados (TIPI) -- Decreto n\textsuperscript{o} 11.158/2022 e Atualiza\c{c}\~{o}es NCM,''
-Bras\'{i}lia, DF, Brazil, 2024--2026.
+``Tabela de Incid\^{e}ncia do Imposto sobre Produtos Industrializados (TIPI) -- Decreto n\textsuperscript{o} 11.158/2022 e Atualiza\c{c}\~{o}es NCM/GECEX,''
+Bras\'{i}lia, DF, Brazil, 2022--2026.
 
 \bibitem{brazil_ec132}
 Congresso Nacional do Brasil,
@@ -429,30 +495,36 @@ Congresso Nacional do Brasil,
 ``Lei Complementar n\textsuperscript{o} 214, de 16 de janeiro de 2025: Institui o Imposto sobre Bens e Servi\c{c}os (IBS), a Contribui\c{c}\~{a}o Social sobre Bens e Servi\c{c}os (CBS) e o Imposto Seletivo (IS),''
 \textit{Di\'{a}rio Oficial da Uni\~{a}o}, Bras\'{i}lia, Brazil, 2025.
 
+\bibitem{brazil_lc227}
+Congresso Nacional do Brasil,
+``Lei Complementar n\textsuperscript{o} 227, de 13 de janeiro de 2026: Institui o Comit\^{e} Gestor do Imposto sobre Bens e Servi\c{c}os (CGIBS), disp\~{o}e sobre o processo administrativo tribut\'{a}rio do IBS, a distribui\c{c}\~{a}o da arrecada\c{c}\~{a}o, normas gerais do ITCMD e altera a LC n\textsuperscript{o} 214/2025,''
+\textit{Di\'{a}rio Oficial da Uni\~{a}o}, Bras\'{i}lia, Brazil, 2026.
+
 \bibitem{rfb_calculadora}
 Receita Federal do Brasil (RFB) / SERPRO,
-``Calculadora de Tributos Oficial da Reforma Tribut\'{a}ria (Motor Open-Source de Apura\c{c}\~{a}o CBS/IBS/IS -- EC~132/2023 e LC~214/2025),''
+``Calculadora de Tributos Oficial da Reforma Tribut\'{a}ria (Motor Open-Source de Apura\c{c}\~{a}o CBS/IBS/IS -- EC~132/2023, LC~214/2025 e LC~227/2026),''
 Minist\'{e}rio da Fazenda, Bras\'{i}lia, Brazil, 2025--2026. Available: \url{https://piloto-cbs.tributos.gov.br/}
 
 \bibitem{bid2023}
-Inter-American Development Bank (BID / IDB),
-``Automatic Product Classification in International Trade,''
-Integration and Trade Sector Technical Note, Washington, D.C., 2023.
+I.~Marra de Arti\~{n}ano, F.~Riottini Depetris, and C.~Volpe Martincus,
+``Automatic Product Classification in International Trade: Machine Learning and Large Language Models,''
+Inter-American Development Bank (IDB), Working Paper Series No.\ IDB-WP-1494, Washington, D.C., 2023.
 
 \bibitem{atlas2025}
-ATLAS Authors,
-``ATLAS: Automated Tariff and Harmonized System Classification with Structured Language Models,''
-\textit{arXiv preprint arXiv:2509.18400}, 2025.
+P.~Yuvraj and S.~Devarakonda,
+``ATLAS: Benchmarking and Adapting LLMs for Global Trade via Harmonized Tariff Code Classification,''
+\textit{arXiv preprint arXiv:2509.18400}, Sept.\ 2025. Available: \url{https://arxiv.org/abs/2509.18400}
 
 \bibitem{consensus_agentic2026}
-Consensus-based Agentic LLM Authors,
-``Consensus-based Agentic LLM for Tariff and Product Code Classification,''
-\textit{arXiv preprint arXiv:2606.16987}, 2026.
+T.~T.~H.~Nguyen, K.~V.~Q.~Nguyen, H.-L.~Cao, T.~Duong, P.~Ho, V.~Pham, L.~Nguyen, and H.~Cao,
+``Consensus-based Agentic Large Language Model Framework for Harmonized Tariff Schedule Code Classification,''
+\textit{arXiv preprint arXiv:2606.16987}, June 2026 (accepted at RTD~2026). Available: \url{https://arxiv.org/abs/2606.16987}
 
 \bibitem{hsgraphagent2025}
-HSGraphAgent Authors,
-``HSGraphAgent: Hierarchical Knowledge-Graph Agentic Reasoning for Harmonized System Classification,''
-\textit{Preprint / Research Technical Report}, 2025.
+Q.~Xia, Z.~Zhang, A.~Wang, W.~Wang, X.~Wang, and J.~Li,
+``HSGraphAgent: Knowledge-Graph-Guided Large Language Models for Harmonized System Code Classification,''
+in \textit{Proceedings of the 64th Annual Meeting of the Association for Computational Linguistics (Volume 1: Long Papers)},
+San Diego, CA, USA, July 2026, pp.~44761--44773. doi: \href{https://doi.org/10.18653/v1/2026.acl-long.2072}{10.18653/v1/2026.acl-long.2072}.
 
 \bibitem{ieee754}
 IEEE Standards Association,
@@ -460,9 +532,9 @@ IEEE Standards Association,
 IEEE Computer Society, pp.~1--84, July 2019.
 
 \bibitem{qwen25}
-Qwen Team,
+A.~Yang, B.~Yang, B.~Zhang, B.~Hui, B.~Zheng, B.~Yu, \textit{et al.} (Qwen Team),
 ``Qwen2.5 Technical Report,''
-\textit{arXiv preprint arXiv:2412.15115}, 2024.
+\textit{arXiv preprint arXiv:2412.15115}, Dec.\ 2024. Available: \url{https://arxiv.org/abs/2412.15115}
 
 \bibitem{lewis2020}
 P.~Lewis, E.~Perez, A.~Piktus, F.~Petroni, V.~Karpukhin, N.~Goyal, H.~K\"{u}ttler, M.~Lewis, W.-t.~Yih, T.~Rockt\"{a}schel, S.~Riedel, and D.~Kiela,
@@ -470,9 +542,9 @@ P.~Lewis, E.~Perez, A.~Piktus, F.~Petroni, V.~Karpukhin, N.~Goyal, H.~K\"{u}ttle
 in \textit{Advances in Neural Information Processing Systems (NeurIPS)}, vol.~33, pp.~9459--9474, 2020.
 
 \bibitem{llamacpp}
-G.~Gerganov et al.,
+G.~Gerganov \textit{et al.},
 ``llama.cpp: Inference of Meta's LLaMA model (and others) in pure C/C++ with GBNF Grammar-Constrained Sampling,''
-GitHub Repository, 2023--2026. Available: \url{https://github.com/ggerganov/llama.cpp}
+GitHub Repository, 2023--2026. Available: \url{https://github.com/ggml-org/llama.cpp}
 
 \bibitem{garcez2023}
 A.~d'Avila Garcez and L.~C.~Lamb,
@@ -485,5 +557,6 @@ D.~R.~Hipp,
 SQLite Consortium, 2024--2026. Available: \url{https://www.sqlite.org/fts5.html}
 
 \end{thebibliography}
+}
 
 \end{document}

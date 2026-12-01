@@ -315,6 +315,20 @@ class NcmCandidate(NamedTuple):
     tipi_version: str
 
 
+CatalogVerificationStatus = Literal[
+    "IN_EXPERIMENTAL_CATALOG",
+    "NOT_IN_EXPERIMENTAL_CATALOG",
+    "NOT_VERIFIABLE",
+    "NOT_APPLICABLE",
+]
+
+LegalValidationStatus = Literal[
+    "UNVALIDATED_PROPOSAL",
+    "REQUIRES_HUMAN_ACCOUNTANT_REVIEW",
+    "ERROR_UNVERIFIED",
+]
+
+
 class NcmLookupResult(BaseModel):
     """Resultado completo de ancoragem RAG (consulta exata + fallback FTS5 BM25)."""
 
@@ -328,6 +342,17 @@ class NcmLookupResult(BaseModel):
     ato_legal: Optional[str] = None
     tipi_version: Optional[str] = None
     fts5_fallback_triggered: bool = False
+    catalog_scope: str = Field(
+        default="CURATED_EXPERIMENTAL_SUBSET",
+        description=(
+            "Escopo real do catálogo consultado (subconjunto experimental curado; "
+            "ausência no subconjunto não implica inexistência na TIPI oficial vigente)."
+        ),
+    )
+    catalog_verification_status: CatalogVerificationStatus = Field(
+        default="NOT_VERIFIABLE",
+        description="Diferencia existência no subconjunto experimental de confirmação na TIPI oficial.",
+    )
     candidates: list[dict[str, str]] = Field(default_factory=list)
 
 
@@ -742,6 +767,8 @@ class NcmLookupService:
                 ato_legal=entry.ato_legal,
                 tipi_version=entry.tipi_version,
                 fts5_fallback_triggered=False,
+                catalog_scope="CURATED_EXPERIMENTAL_SUBSET",
+                catalog_verification_status="IN_EXPERIMENTAL_CATALOG",
                 candidates=serialized_candidates,
             )
 
@@ -754,7 +781,48 @@ class NcmLookupService:
             ato_legal=None,
             tipi_version=None,
             fts5_fallback_triggered=True,
+            catalog_scope="CURATED_EXPERIMENTAL_SUBSET",
+            catalog_verification_status="NOT_IN_EXPERIMENTAL_CATALOG",
             candidates=serialized_candidates,
+        )
+
+    def contains_ncm(self, ncm: str) -> bool:
+        """Verifica deterministicamente se um NCM ativo existe no subconjunto experimental SQLite."""
+        try:
+            normalized = normalize_ncm(ncm)
+        except (ValueError, TypeError):
+            return False
+        entry = self.get_entry(normalized)
+        return entry is not None and entry.is_active
+
+    def get_active_ncm_set(self) -> frozenset[str]:
+        """Retorna o conjunto imutável de todos os NCMs ativos do subconjunto experimental."""
+        rows = self._cursor.execute(
+            "SELECT ncm FROM tipi_ncm WHERE is_active = 1;"
+        ).fetchall()
+        return frozenset(str(r[0]) for r in rows)
+
+    def verify_ncm_in_experimental_catalog(
+        self,
+        ncm: Optional[str],
+    ) -> CatalogVerificationStatus:
+        """Classifica a verificabilidade de um NCM frente ao subconjunto experimental curado.
+
+        Diferencia explicitamente presença no subconjunto experimental
+        (``IN_EXPERIMENTAL_CATALOG``) de confirmação jurídica na TIPI oficial vigente
+        (~10.400+ códigos). Ausência aqui retorna ``NOT_IN_EXPERIMENTAL_CATALOG`` e nunca
+        deve ser interpretada automaticamente como inexistência na nomenclatura oficial.
+        """
+        if ncm is None:
+            return "NOT_APPLICABLE"
+        try:
+            normalized = normalize_ncm(ncm)
+        except (ValueError, TypeError):
+            return "NOT_VERIFIABLE"
+        return (
+            "IN_EXPERIMENTAL_CATALOG"
+            if self.contains_ncm(normalized)
+            else "NOT_IN_EXPERIMENTAL_CATALOG"
         )
 
     def count(self) -> int:
@@ -1067,8 +1135,14 @@ class CbsIbsCalculator:
         needs_human_review: bool,
         corrected_ncm: Optional[str],
         product_value: Decimal,
-    ) -> TaxCalculationResult:
-        """Resolve o NCM efetivo respeitando abstenção (``needs_human_review``) e simula tributos."""
+        error_code: Optional[str] = None,
+    ) -> Optional[TaxCalculationResult]:
+        """Resolve o NCM efetivo para simulação ilustrativa respeitando abstenção e erros.
+
+        Quando ``needs_human_review=True`` ou há ``error_code``, a simulação automática é
+        explicitamente retida (retorna ``None``) para não apresentar códigos abstidos ou
+        não verificáveis como validados.
+        """
         if not isinstance(is_ncm_coherent, bool):
             raise TypeError(
                 f"is_ncm_coherent deve ser bool, recebido: {type(is_ncm_coherent).__name__}"
@@ -1078,13 +1152,18 @@ class CbsIbsCalculator:
                 f"needs_human_review deve ser bool, recebido: {type(needs_human_review).__name__}"
             )
 
-        # Se houve abstenção humana, jamais aplica correção automática de NCM
-        if needs_human_review:
-            final_ncm = original_ncm
-        elif not is_ncm_coherent and corrected_ncm is not None:
-            final_ncm = corrected_ncm
+        if error_code is not None or needs_human_review:
+            return None
+
+        if not is_ncm_coherent:
+            if corrected_ncm is None:
+                raise ValueError(
+                    "Invariante violada: is_ncm_coherent=False com corrected_ncm=None "
+                    "exige needs_human_review=True (ou error_code explícito)."
+                )
+            final_ncm = normalize_ncm(corrected_ncm)
         else:
-            final_ncm = original_ncm
+            final_ncm = normalize_ncm(original_ncm)
 
         return self.calculate(final_ncm, product_value)
 
@@ -1093,11 +1172,27 @@ class CbsIbsCalculator:
 # 4. Contrato Final do Banco de Dados e Orquestrador do Pipeline F3-Tax
 # ---------------------------------------------------------------------------
 
-AuditStatus = Literal["COHERENT", "CORRECTED", "ABSTAINED_HUMAN_REVIEW"]
+AuditStatus = Literal[
+    "COHERENT",
+    "CORRECTED",
+    "ABSTAINED_HUMAN_REVIEW",
+    "INFERENCE_ERROR",
+    "INVALID_OUTPUT_ERROR",
+    "INSUFFICIENT_INPUT_ERROR",
+]
+
+_ERROR_AUDIT_STATUSES: frozenset[str] = frozenset(
+    {"INFERENCE_ERROR", "INVALID_OUTPUT_ERROR", "INSUFFICIENT_INPUT_ERROR"}
+)
 
 
 class FinalTaxDatabaseRecord(BaseModel):
-    """Registro final consolidado (Neuro + Simbólico) pronto para persistência em BD."""
+    """Registro final consolidado (Neuro + Simbólico) pronto para persistência em BD.
+
+    Nenhum código proposto ou abstido é apresentado como juridicamente validado:
+    ``legal_validation_status`` e ``catalog_verification_status`` separam explicitamente
+    presença no subconjunto experimental curado da confirmação legal na TIPI vigente.
+    """
 
     model_config = ConfigDict(strict=True, extra="forbid", frozen=True)
 
@@ -1119,49 +1214,156 @@ class FinalTaxDatabaseRecord(BaseModel):
     tipi_official_description: str = Field(
         ...,
         min_length=1,
-        description="Descrição oficial da TIPI recuperada via RAG local SQLite",
+        description="Descrição recuperada do subconjunto experimental SQLite TIPI",
     )
     tipi_vigencia_inicio: Optional[str] = Field(
-        default=None, description="Data de início de vigência do registro TIPI"
+        default=None, description="Data de início de vigência do registro no catálogo"
     )
     tipi_version: Optional[str] = Field(
-        default=None, description="Versão da tabela TIPI consultada"
+        default=None, description="Versão do subconjunto TIPI consultado"
     )
     fts5_fallback_used: bool = Field(
         default=False,
-        description="Indica se o fallback SQLite FTS5 (BM25) foi acionado por NCM inexistente",
+        description="Indica se o fallback SQLite FTS5 (BM25) foi acionado por ausência no subconjunto",
     )
-    is_ncm_coherent: bool = Field(..., description="Veredito semântico do SLM")
+    is_ncm_coherent: Optional[bool] = Field(
+        ...,
+        description="Veredito semântico do SLM (None em estados explícitos de erro)",
+    )
     needs_human_review: bool = Field(
         ...,
-        description="Indica abstenção obrigatória com encaminhamento para revisão humana",
+        description="Indica abstenção obrigatória ou erro com encaminhamento para revisão humana",
     )
     audit_status: AuditStatus = Field(
         ...,
-        description="Estado consolidado da auditoria (COHERENT, CORRECTED ou ABSTAINED_HUMAN_REVIEW)",
+        description=(
+            "Estado consolidado da auditoria (COHERENT, CORRECTED, ABSTAINED_HUMAN_REVIEW, "
+            "INFERENCE_ERROR, INVALID_OUTPUT_ERROR ou INSUFFICIENT_INPUT_ERROR)"
+        ),
     )
-    validated_ncm: str = Field(
-        ...,
+    proposed_ncm: Optional[str] = Field(
+        default=None,
         pattern=r"^[0-9]{8}$",
-        description="NCM efetivo (original em caso de coerência ou abstenção; corrigido se reclassificado)",
+        description=(
+            "NCM proposto pelo auditor (não validado juridicamente); preenchido APENAS "
+            "quando audit_status='CORRECTED' e confirmado no subconjunto experimental"
+        ),
     )
-    reasoning: str = Field(..., min_length=1, max_length=150, description="Justificativa do SLM")
+    effective_simulation_ncm: Optional[str] = Field(
+        default=None,
+        pattern=r"^[0-9]{8}$",
+        description=(
+            "NCM usado na simulação ilustrativa (original se COHERENT, proposed_ncm se CORRECTED, "
+            "null se ABSTAINED_HUMAN_REVIEW ou estado de erro)"
+        ),
+    )
+    catalog_verification_status: CatalogVerificationStatus = Field(
+        ...,
+        description=(
+            "Verifica presença no subconjunto experimental curado (81 NCMs), sem confundi-la "
+            "com confirmação na nomenclatura TIPI oficial completa (~10.400+ códigos)"
+        ),
+    )
+    legal_validation_status: LegalValidationStatus = Field(
+        ...,
+        description="Sinaliza explicitamente que F3-Tax nunca emite validação jurídica vinculante",
+    )
+    error_code: Optional[str] = Field(
+        default=None,
+        description="Código explícito de erro em falhas de inferência, truncamento, JSON ou entrada",
+    )
+    guard_reasons: list[str] = Field(
+        default_factory=list,
+        description="Lista auditável de guardrails determinísticos acionados",
+    )
+    reasoning: str = Field(..., min_length=1, max_length=150, description="Justificativa do auditor")
 
     # Simulação Tributária Complementar Ilustrativa (CbsIbsCalculator — 100% Decimal)
-    simulation_profile_name: str = Field(..., min_length=1, description="Perfil de simulação aplicado")
+    simulation_profile_name: Optional[str] = Field(
+        default=None, description="Perfil de simulação ilustrativa aplicado (None se retida)"
+    )
     is_illustrative_simulation: bool = Field(
-        ...,
+        default=True,
         description="Confirma natureza ilustrativa complementar à Calculadora oficial da RFB",
     )
-    tax_regime: str = Field(..., min_length=1, description="Regime de simulação aplicado")
+    tax_regime: Optional[str] = Field(
+        default=None, description="Regime de simulação ilustrativa aplicado (None se retida)"
+    )
     base_value: Decimal = Field(..., ge=ZERO, description="Valor base do item (R$)")
-    cbs_rate: Decimal = Field(..., ge=ZERO, description="Alíquota ilustrativa de CBS aplicada")
-    ibs_rate: Decimal = Field(..., ge=ZERO, description="Alíquota ilustrativa de IBS aplicada")
-    combined_rate: Decimal = Field(..., ge=ZERO, description="Alíquota combinada simulada")
-    cbs_amount: Decimal = Field(..., ge=ZERO, description="Valor simulado de CBS (R$)")
-    ibs_amount: Decimal = Field(..., ge=ZERO, description="Valor simulado de IBS (R$)")
-    total_tax_amount: Decimal = Field(..., ge=ZERO, description="Total simulado CBS + IBS (R$)")
-    total_with_taxes: Decimal = Field(..., ge=ZERO, description="Valor total simulado com tributos (R$)")
+    cbs_rate: Optional[Decimal] = Field(default=None, ge=ZERO, description="Alíquota ilustrativa de CBS")
+    ibs_rate: Optional[Decimal] = Field(default=None, ge=ZERO, description="Alíquota ilustrativa de IBS")
+    combined_rate: Optional[Decimal] = Field(default=None, ge=ZERO, description="Alíquota combinada simulada")
+    cbs_amount: Optional[Decimal] = Field(default=None, ge=ZERO, description="Valor simulado de CBS (R$)")
+    ibs_amount: Optional[Decimal] = Field(default=None, ge=ZERO, description="Valor simulado de IBS (R$)")
+    total_tax_amount: Optional[Decimal] = Field(default=None, ge=ZERO, description="Total simulado CBS + IBS (R$)")
+    total_with_taxes: Optional[Decimal] = Field(default=None, ge=ZERO, description="Total simulado com tributos (R$)")
+
+    @model_validator(mode="after")
+    def _enforce_record_state_invariants(self) -> FinalTaxDatabaseRecord:
+        if self.audit_status in _ERROR_AUDIT_STATUSES:
+            if not self.error_code:
+                raise ValueError(f"Estado de erro {self.audit_status} exige error_code não vazio.")
+            if not self.needs_human_review:
+                raise ValueError(f"Estado de erro {self.audit_status} exige needs_human_review=True.")
+            if self.proposed_ncm is not None or self.effective_simulation_ncm is not None:
+                raise ValueError(
+                    f"Estado de erro {self.audit_status} exige proposed_ncm=None e effective_simulation_ncm=None."
+                )
+            if self.legal_validation_status != "ERROR_UNVERIFIED":
+                raise ValueError(
+                    f"Estado de erro {self.audit_status} exige legal_validation_status='ERROR_UNVERIFIED'."
+                )
+            return self
+
+        if self.error_code is not None:
+            raise ValueError("error_code só pode ser preenchido em estados explícitos de erro.")
+
+        if self.audit_status == "ABSTAINED_HUMAN_REVIEW":
+            if not self.needs_human_review:
+                raise ValueError("ABSTAINED_HUMAN_REVIEW exige needs_human_review=True.")
+            if self.proposed_ncm is not None or self.effective_simulation_ncm is not None:
+                raise ValueError(
+                    "ABSTAINED_HUMAN_REVIEW exige proposed_ncm=None e effective_simulation_ncm=None."
+                )
+            if self.legal_validation_status != "REQUIRES_HUMAN_ACCOUNTANT_REVIEW":
+                raise ValueError(
+                    "ABSTAINED_HUMAN_REVIEW exige legal_validation_status='REQUIRES_HUMAN_ACCOUNTANT_REVIEW'."
+                )
+            return self
+
+        if self.audit_status == "COHERENT":
+            if self.is_ncm_coherent is not True or self.needs_human_review is not False:
+                raise ValueError("COHERENT exige is_ncm_coherent=True e needs_human_review=False.")
+            if self.proposed_ncm is not None:
+                raise ValueError("COHERENT exige proposed_ncm=None.")
+            if self.catalog_verification_status != "IN_EXPERIMENTAL_CATALOG":
+                raise ValueError("COHERENT exige verificação no catálogo experimental.")
+            if self.legal_validation_status != "UNVALIDATED_PROPOSAL":
+                raise ValueError("COHERENT não pode reivindicar validação jurídica vinculante.")
+            return self
+
+        if self.audit_status == "CORRECTED":
+            if self.is_ncm_coherent is not False or self.needs_human_review is not False:
+                raise ValueError("CORRECTED exige is_ncm_coherent=False e needs_human_review=False.")
+            if self.proposed_ncm is None:
+                raise ValueError("Invariante violada: nenhum registro pode receber CORRECTED sem proposed_ncm.")
+            try:
+                norm_orig = normalize_ncm(self.original_ncm)
+            except ValueError:
+                norm_orig = self.original_ncm.strip()
+            if self.proposed_ncm == norm_orig:
+                raise ValueError("Invariante violada: CORRECTED não pode repetir original_ncm.")
+            if self.effective_simulation_ncm != self.proposed_ncm:
+                raise ValueError("CORRECTED exige effective_simulation_ncm == proposed_ncm.")
+            if self.catalog_verification_status != "IN_EXPERIMENTAL_CATALOG":
+                raise ValueError(
+                    "Invariante violada: CORRECTED exige proposed_ncm confirmado no subconjunto experimental."
+                )
+            if self.legal_validation_status != "UNVALIDATED_PROPOSAL":
+                raise ValueError("CORRECTED não pode apresentar código proposto como juridicamente validado.")
+            return self
+
+        return self
 
     def to_db_json(self) -> str:
         """Serializa o registro consolidado em JSON final para persistência no BD."""
@@ -1173,34 +1375,107 @@ def assemble_final_db_record(
     *,
     tipi_official_description: str,
     clean_description: str,
-    is_ncm_coherent: bool,
+    is_ncm_coherent: Optional[bool],
     needs_human_review: bool,
     corrected_ncm: Optional[str],
     reasoning: str,
-    calculation: TaxCalculationResult,
+    calculation: Optional[TaxCalculationResult],
     tipi_vigencia_inicio: Optional[str] = None,
     tipi_version: Optional[str] = None,
     fts5_fallback_used: bool = False,
+    catalog_verification_status: CatalogVerificationStatus = "NOT_VERIFIABLE",
+    error_status: Optional[Literal["INFERENCE_ERROR", "INVALID_OUTPUT_ERROR", "INSUFFICIENT_INPUT_ERROR"]] = None,
+    error_code: Optional[str] = None,
+    guard_reasons: Optional[list[str]] = None,
 ) -> FinalTaxDatabaseRecord:
-    """Consolida ingestão XML, RAG TIPI, auditoria SLM (com abstenção) e simulação Decimal."""
-    validated_ncm = calculation.ncm
+    """Consolida ingestão XML, RAG TIPI, auditoria SLM (com abstenção/erros) e simulação Decimal."""
+    reasons = list(guard_reasons or [])
+    base_value = (
+        calculation.base_value
+        if calculation is not None
+        else source.item.vProd.quantize(CENT, rounding=ROUND_HALF_UP)
+    )
 
-    if needs_human_review:
-        audit_status: AuditStatus = "ABSTAINED_HUMAN_REVIEW"
+    if error_status is not None:
+        audit_status: AuditStatus = error_status
+        proposed_ncm = None
+        effective_ncm = None
+        final_needs_review = True
+        legal_status: LegalValidationStatus = "ERROR_UNVERIFIED"
+        final_error_code = error_code or error_status
+        final_calc = None
+    elif needs_human_review:
         if corrected_ncm is not None:
             raise ValueError(
                 "Invariante violada: needs_human_review=True exige corrected_ncm=None."
             )
-    elif is_ncm_coherent:
-        audit_status = "COHERENT"
-    else:
-        audit_status = "CORRECTED"
+        audit_status = "ABSTAINED_HUMAN_REVIEW"
+        proposed_ncm = None
+        effective_ncm = None
+        final_needs_review = True
+        legal_status = "REQUIRES_HUMAN_ACCOUNTANT_REVIEW"
+        final_error_code = None
+        final_calc = None
+    elif is_ncm_coherent is True:
         if corrected_ncm is not None:
-            normalized_corrected = normalize_ncm(corrected_ncm)
-            if normalized_corrected != validated_ncm:
+            raise ValueError(
+                "Invariante violada: is_ncm_coherent=True exige corrected_ncm=None."
+            )
+        if catalog_verification_status != "IN_EXPERIMENTAL_CATALOG":
+            # Código não verificável no catálogo -> encaminha obrigatoriamente para revisão
+            audit_status = "ABSTAINED_HUMAN_REVIEW"
+            proposed_ncm = None
+            effective_ncm = None
+            final_needs_review = True
+            legal_status = "REQUIRES_HUMAN_ACCOUNTANT_REVIEW"
+            final_error_code = None
+            final_calc = None
+            reasons.append("DECLARED_NCM_NOT_VERIFIABLE_IN_CATALOG")
+        else:
+            audit_status = "COHERENT"
+            proposed_ncm = None
+            effective_ncm = normalize_ncm(source.item.NCM)
+            final_needs_review = False
+            legal_status = "UNVALIDATED_PROPOSAL"
+            final_error_code = None
+            final_calc = calculation
+    else:
+        # is_ncm_coherent is False and needs_human_review is False
+        if corrected_ncm is None:
+            raise ValueError(
+                "Invariante violada: is_ncm_coherent=False com corrected_ncm=None "
+                "não pode receber status CORRECTED; exige needs_human_review=True."
+            )
+        normalized_corrected = normalize_ncm(corrected_ncm)
+        try:
+            norm_orig = normalize_ncm(source.item.NCM)
+        except ValueError:
+            norm_orig = source.item.NCM.strip()
+        if normalized_corrected == norm_orig:
+            raise ValueError(
+                f"Invariante violada: correção idêntica ao NCM original ({norm_orig}) bloqueada."
+            )
+        if catalog_verification_status != "IN_EXPERIMENTAL_CATALOG":
+            audit_status = "ABSTAINED_HUMAN_REVIEW"
+            proposed_ncm = None
+            effective_ncm = None
+            final_needs_review = True
+            legal_status = "REQUIRES_HUMAN_ACCOUNTANT_REVIEW"
+            final_error_code = None
+            final_calc = None
+            reasons.append("PROPOSED_NCM_NOT_VERIFIABLE_IN_CATALOG")
+        else:
+            audit_status = "CORRECTED"
+            proposed_ncm = normalized_corrected
+            effective_ncm = normalized_corrected
+            final_needs_review = False
+            legal_status = "UNVALIDATED_PROPOSAL"
+            final_error_code = None
+            final_calc = calculation
+            if final_calc is not None and final_calc.ncm != normalized_corrected:
                 raise ValueError(
                     f"Divergência entre NCM corrigido ({normalized_corrected}) "
-                    f"e NCM calculado ({validated_ncm})."
+                    f"e NCM calculado ({final_calc.ncm})."
                 )
 
     return FinalTaxDatabaseRecord(
@@ -1221,21 +1496,26 @@ def assemble_final_db_record(
         tipi_version=tipi_version,
         fts5_fallback_used=fts5_fallback_used,
         is_ncm_coherent=is_ncm_coherent,
-        needs_human_review=needs_human_review,
+        needs_human_review=final_needs_review,
         audit_status=audit_status,
-        validated_ncm=validated_ncm,
+        proposed_ncm=proposed_ncm,
+        effective_simulation_ncm=effective_ncm,
+        catalog_verification_status=catalog_verification_status,
+        legal_validation_status=legal_status,
+        error_code=final_error_code,
+        guard_reasons=reasons,
         reasoning=reasoning,
-        simulation_profile_name=calculation.profile_name,
-        is_illustrative_simulation=calculation.is_illustrative,
-        tax_regime=calculation.tax_regime,
-        base_value=calculation.base_value,
-        cbs_rate=calculation.cbs_rate,
-        ibs_rate=calculation.ibs_rate,
-        combined_rate=calculation.combined_rate,
-        cbs_amount=calculation.cbs_amount,
-        ibs_amount=calculation.ibs_amount,
-        total_tax_amount=calculation.total_tax_amount,
-        total_with_taxes=calculation.total_with_taxes,
+        simulation_profile_name=final_calc.profile_name if final_calc else None,
+        is_illustrative_simulation=final_calc.is_illustrative if final_calc else True,
+        tax_regime=final_calc.tax_regime if final_calc else None,
+        base_value=base_value,
+        cbs_rate=final_calc.cbs_rate if final_calc else None,
+        ibs_rate=final_calc.ibs_rate if final_calc else None,
+        combined_rate=final_calc.combined_rate if final_calc else None,
+        cbs_amount=final_calc.cbs_amount if final_calc else None,
+        ibs_amount=final_calc.ibs_amount if final_calc else None,
+        total_tax_amount=final_calc.total_tax_amount if final_calc else None,
+        total_with_taxes=final_calc.total_with_taxes if final_calc else None,
     )
 
 

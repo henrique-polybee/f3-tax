@@ -1,0 +1,19 @@
+# F3-Tax Exact Dependency Lockfile (Remediation Release Candidate)
+# Python: 3.14.0 (3.14.0 (tags/v3.14.0:ebf955d, Oct  7 2025, 10:15:03) [MSC v.1944 64 bit (AMD64)])
+# SQLite: 3.50.4
+# Platform: Windows-11-10.0.26200-SP0
+# Note: Install llama-cpp-python CPU wheel via:
+#   pip install llama-cpp-python==<ver> --only-binary=llama-cpp-python --extra-index-url https://abetlen.github.io/llama-cpp-python/whl/cpu
+
+lxml==6.2.1
+pydantic==2.12.4
+pydantic_core==2.41.5
+annotated-types==0.7.0
+typing_extensions==4.15.0
+typing-inspection==0.4.2
+psutil==7.2.2
+huggingface_hub==1.11.0
+llama_cpp_python==0.3.38
+numpy==2.3.5
+pytest==9.0.1
+pypdf==6.4.1

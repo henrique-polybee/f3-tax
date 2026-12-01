@@ -2,18 +2,20 @@ cff-version: 1.2.0
 title: "F3-Tax: A Frugal Neuro-Symbolic Architecture for Brazilian Fiscal Invoice Auditing on CPU-Only Edge Devices"
 message: "If you use this software, benchmark dataset, or methodology in academic or industrial research, please cite it using the metadata below."
 type: software
-version: "2.0.0-major-revision"
+version: "2.1.0-arxiv-rc"
 date-released: "2026-11-30"
 license: MIT
 repository-code: "https://github.com/henrique-polybee/f3-tax"
 abstract: >-
   F3-Tax is a frugal, CPU-only neuro-symbolic architecture for auditing Brazilian
-  Electronic Invoices (NF-e) on commodity 16 GB edge workstations. It combines
-  constant-memory streaming XML ingestion via lxml.etree.iterparse with DOM pruning,
-  local SQLite TIPI Retrieval-Augmented Generation (RAG) with FTS5/BM25 candidate
-  fallback, Grammar-Constrained Decoding (GBNF) over Qwen2.5-3B-Instruct-Q4_K_M with
-  explicit abstention (needs_human_review), and a complementary base-10 decimal.Decimal
-  illustrative Dual VAT (CBS/IBS) arithmetic simulation layer.
+  Electronic Invoices (NF-e) on commodity 16 GB edge workstations as a complementary
+  layer upstream of the official Receita Federal Tax Calculator (EC 132/2023,
+  LC 214/2025, LC 227/2026). It combines bounded-memory streaming XML ingestion via
+  lxml.etree.iterparse with DOM pruning, local SQLite retrieval over a curated
+  81-NCM/21-chapter experimental TIPI subset with FTS5/BM25 candidate fallback,
+  Qwen2.5-3B-Instruct-Q4_K_M semantic auditing with deterministic guardrails and
+  explicit abstention (needs_human_review), and an illustrative base-10 decimal.Decimal
+  Dual VAT (CBS/IBS) simulation layer.
 authors:
   - family-names: "Oliveira"
     given-names: "Henrique"
