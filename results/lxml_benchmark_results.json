@@ -1,0 +1,56 @@
+{
+  "items_per_nfe": 25,
+  "batch_size": 64,
+  "volume_scaling_ratio": 20.0,
+  "python_heap_peak_growth_ratio": 1.0002,
+  "native_rss_peak_growth_ratio": 1.0018,
+  "max_python_heap_peak_kib": 636.9,
+  "max_native_rss_peak_mib": 67.246,
+  "trials": [
+    {
+      "xml_files": 50,
+      "disk_size_mb": 0.752,
+      "total_items": 1250,
+      "yielded_batches": 20,
+      "python_heap_final_kib": 181.09,
+      "python_heap_peak_kib": 636.78,
+      "native_rss_baseline_mib": 65.805,
+      "native_rss_peak_mib": 67.125,
+      "native_rss_final_mib": 67.125,
+      "native_rss_delta_peak_mib": 1.32,
+      "native_rss_delta_final_mib": 1.32,
+      "elapsed_seconds": 1.0437,
+      "throughput_items_per_sec": 1197.61
+    },
+    {
+      "xml_files": 250,
+      "disk_size_mb": 3.754,
+      "total_items": 6250,
+      "yielded_batches": 98,
+      "python_heap_final_kib": 201.9,
+      "python_heap_peak_kib": 636.86,
+      "native_rss_baseline_mib": 67.145,
+      "native_rss_peak_mib": 67.215,
+      "native_rss_final_mib": 67.215,
+      "native_rss_delta_peak_mib": 0.07,
+      "native_rss_delta_final_mib": 0.07,
+      "elapsed_seconds": 5.5923,
+      "throughput_items_per_sec": 1117.62
+    },
+    {
+      "xml_files": 1000,
+      "disk_size_mb": 15.012,
+      "total_items": 25000,
+      "yielded_batches": 391,
+      "python_heap_final_kib": 196.67,
+      "python_heap_peak_kib": 636.9,
+      "native_rss_baseline_mib": 67.215,
+      "native_rss_peak_mib": 67.246,
+      "native_rss_final_mib": 67.246,
+      "native_rss_delta_peak_mib": 0.031,
+      "native_rss_delta_final_mib": 0.031,
+      "elapsed_seconds": 20.9006,
+      "throughput_items_per_sec": 1196.14
+    }
+  ]
+}

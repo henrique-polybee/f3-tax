@@ -1,0 +1,5 @@
+config_id,config_name,n_cases,coherence_precision,coherence_recall,coherence_f1,error_detection_f1,exact_ncm_accuracy,gross_error_ncm_acc,fine_error_ncm_acc,invalid_ncm_acc,abstention_rate,ambiguous_abstention_recall,false_abstention_rate,median_latency_ms,raw_json_syntax_pct,raw_valid_json_pct,postprocessed_valid_json_pct
+A,"Qwen baseline (no RAG, no GBNF)",300,0.4444,0.12,0.189,0.6351,0.0125,0.0167,0.0,0.05,0.45,0.95,0.3731,6145.72,100.0,96.67,100.0
+B,Qwen + RAG (no GBNF),300,1.0,0.39,0.5612,0.9486,0.9125,0.95,0.9625,0.6,0.2533,0.65,0.1923,7851.8,100.0,81.33,100.0
+C,Qwen + GBNF (no RAG),300,0.4444,0.12,0.189,0.6351,0.0125,0.0167,0.0,0.05,0.45,0.95,0.3731,6797.69,100.0,96.67,100.0
+D,F3-Tax Full (Qwen + RAG + GBNF),300,1.0,0.39,0.5612,0.9458,0.9125,0.95,0.9625,0.6,0.25,0.65,0.1885,9178.03,100.0,81.67,100.0
