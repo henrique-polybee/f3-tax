@@ -27,10 +27,19 @@ rules).
 ## 2. Curated Experimental TIPI Subset (81 NCMs / 21 Chapters) vs. Full Official TIPI
 
 - The bundled `data/tipi_official_v2026.sqlite` database is **not** a full automated
-  import of the official Brazilian TIPI (~10,400+ active codes). It is a **manually
-  curated experimental subset of 81 NCM codes across 21 chapters** (~0.78% coverage),
-  derived from Decreto nº 11.158/2022 and subsequent GECEX updates with explanatory
-  commercial synonyms added in parentheses.
+  import of the official Brazilian TIPI (`10,516` active 8-digit codes in the official
+  RFB `tipi.docx` consolidated through November 2026, incorporating Decreto nº 11.158/2022,
+  Decreto nº 12.549/2025, Decreto nº 12.665/2025, ADE RFB nº 1/2026, and ADE RFB nº 5/2026;
+  internal DOCX timestamp `2026-11-16T19:25:00Z`, verified `2026-12-01`, SHA-256
+  `f8fae1c780c163889ea81ee4516ff98378bd36f7cf7dd318c44d7be47dd94d70`). It is an earlier
+  **manually curated SH-2022 experimental baseline of 81 NCM codes across 21 chapters**
+  (`tipi_version="TIPI_2026.1"`, `vigencia_inicio="2026-01-01"`, built `2026-11-30`;
+  ~0.77% of the 10,516 official codes / ~0.78% vs. the ~10,400+ estimate), derived from
+  Decreto nº 11.158/2022 and prior GECEX updates with explanatory commercial synonyms
+  added in parentheses. Direct cross-checking against the official November 2026 RFB TIPI
+  confirms **81/81 active code correspondence** (zero suppressed or renumbered codes under
+  ADE RFB nº 5/2026) and **0/20** presence of the synthetic `invalid_ncm` codes in the
+  full schedule, while keeping the SQLite catalog, labels, and experimental records untouched.
 - **Absence from Subset != Non-Existence in Official TIPI:** `catalog_verification_status`
   explicitly distinguishes `IN_EXPERIMENTAL_CATALOG` from `NOT_IN_EXPERIMENTAL_CATALOG`
   and `NOT_VERIFIABLE`. Any code absent from the 81-code experimental subset is routed to

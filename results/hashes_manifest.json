@@ -2,7 +2,7 @@
   "schema_version": "2.1.0-publication-gate",
   "baseline_reviewed_commit": "8ecb33a5325356854995bacdb2770a9a3bc4dec6",
   "current_git_branch": "review/major-revision",
-  "current_git_head_at_generation": "9fa8183a26308fd741e70ba1ff8df98053bad53b",
+  "current_git_head_at_generation": "b45a02afd04d23fd959131ef64f18ee3ee367f4b",
   "environment": {
     "platform": "Windows-11-10.0.26200-SP0",
     "python_version": "3.14.0",
@@ -103,8 +103,8 @@
     {
       "path": "results/v2_catalog_provenance_audit.json",
       "exists": true,
-      "bytes": 9844,
-      "sha256": "3af901c5eaea6f404ad4a87d2f160022c2ad9d6a8ebcb584dee2589186a072a4"
+      "bytes": 11645,
+      "sha256": "63e1b8af5ffbe946546783250a3f9fdb68a79a07e08afd0e1f321c51ccee7805"
     },
     {
       "path": "results/v2_sensitivity_excluding_22.json",
@@ -121,20 +121,20 @@
     {
       "path": "paper/f3_tax_arxiv_manuscript.tex",
       "exists": true,
-      "bytes": 69610,
-      "sha256": "1948a8f01a79937b7d74d8f2699f8e69c007bbf1739e2be644ffbd03b865772b"
+      "bytes": 72481,
+      "sha256": "7398d028dc4ddcf25522d68ea31e477e1f3b63b89c672c7e14670e15d0e10374"
     },
     {
       "path": "paper/f3_tax_arxiv_manuscript.pdf",
       "exists": true,
-      "bytes": 208999,
-      "sha256": "0b0f42e6e68176c099619987f8be7c8135919041a901a7eb143d44df058960f2"
+      "bytes": 223303,
+      "sha256": "bcc62e9b640eb245246fcbe4d18c4d8b689056b1b4677b7abfdae8dc09c49555"
     },
     {
       "path": "paper/f3_tax_arxiv_rc.tar.gz",
       "exists": true,
-      "bytes": 25742,
-      "sha256": "d55829e05242f1e1ec1bd5f0e94fd5225538cb18596830b66a41d3c0fc01b216"
+      "bytes": 26735,
+      "sha256": "0cd4b5f9ef274325192d782d541714aef56023bae92d7ba805cd55bdb5ffad3e"
     },
     {
       "path": "requirements-lock.txt",
@@ -187,8 +187,8 @@
     {
       "path": "benchmarks/audit_catalog_and_labels.py",
       "exists": true,
-      "bytes": 11619,
-      "sha256": "6766c4bd20e6b41f4800b22d5dcf18c42d90caf68bebf32481f92c66306001a7"
+      "bytes": 13859,
+      "sha256": "d95daee1232172bba0c68e635c5410a00fa9cda535dec521a703690cdc80d519"
     },
     {
       "path": "benchmarks/run_sensitivity_analysis_v2.py",
@@ -211,14 +211,14 @@
     {
       "path": "docs/REMEDIATION_REPORT_V2.md",
       "exists": true,
-      "bytes": 14894,
-      "sha256": "46c15f44e1e45cb91c43ba8d8cfdd417beb6d76afbf18f3eb9a9c7c35fb9d5ea"
+      "bytes": 17602,
+      "sha256": "d8a9687c595c2feaa83abdc40d307536550d6c65e840ec10ebba5f204b64bc4c"
     },
     {
       "path": "LIMITATIONS.md",
       "exists": true,
-      "bytes": 6918,
-      "sha256": "c123b3b0c0081852758cbb16f547f189d6332cc56771f0197595f542fd1864d6"
+      "bytes": 7776,
+      "sha256": "626301bc177807dc62b09ef9ad97ffc003aea433c726cb5a0949aed937c68077"
     },
     {
       "path": "REPRODUCIBILITY.md",
@@ -229,8 +229,8 @@
     {
       "path": "README.md",
       "exists": true,
-      "bytes": 8764,
-      "sha256": "bab7b11d571f85186755f1b9a9df769ab88e99f49f08777d825f622995519ab1"
+      "bytes": 9181,
+      "sha256": "e1b616b4e16aedab08a082f026babefd2042857d6696d89d6de9bc3afaed601a"
     },
     {
       "path": "CITATION.cff",

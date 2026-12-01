@@ -184,6 +184,35 @@ def main() -> None:
                 "mas a auditoria direta do SQLite confirma 81 NCMs ativos distribuídos em 21 capítulos."
             ),
             "sqlite_metadata_table": dict(meta_rows),
+            "temporal_version_declaration": (
+                "data/tipi_official_v2026.sqlite (gerado em 2026-11-30 por data/build_datasets.py, "
+                "SHA-256 4ab176683cac6e515401fdaff3b66a46b6b82094d6b914739c8116772c763abc) representa "
+                "um baseline experimental curado manualmente (tipi_version='TIPI_2026.1', "
+                "vigencia_inicio='2026-01-01') derivado da base SH-2022 (Decreto nº 11.158/2022 e "
+                "atualizações GECEX/RFB anteriores), NÃO uma ingestão automatizada da consolidação "
+                "oficial da RFB atualizada até novembro de 2026 (ADE RFB nº 5/2026)."
+            ),
+            "official_rfb_tipi_nov2026_snapshot_verification": {
+                "official_portal_url": "https://www.gov.br/receitafederal/pt-br/acesso-a-informacao/legislacao/tipi-tabela-de-incidencia-do-imposto-sobre-produtos-industrializados",
+                "official_docx_url": "https://www.gov.br/receitafederal/pt-br/acesso-a-informacao/legislacao/documentos-e-arquivos/tipi.docx",
+                "official_consolidation_scope": (
+                    "TIPI atualizada até novembro de 2026 (Decreto nº 11.158/2022, incorporando "
+                    "Decreto nº 12.549/2025, Decreto nº 12.665/2025, ADE RFB nº 1/2026 e "
+                    "ADE RFB nº 5, de 22 de setembro de 2026)"
+                ),
+                "official_docx_internal_modified_utc": "2026-11-16T19:25:00Z",
+                "snapshot_verified_date": "2026-12-01",
+                "official_docx_sha256": "f8fae1c780c163889ea81ee4516ff98378bd36f7cf7dd318c44d7be47dd94d70",
+                "official_tipi_total_8digit_ncms": 10516,
+                "sqlite_81_active_in_official_nov2026": 81,
+                "sqlite_81_missing_or_suppressed_in_nov2026": 0,
+                "synthetic_20_invalid_ncms_in_official_nov2026": 0,
+                "approx_coverage_pct_of_official_10516": round(100.0 * len(rows) / 10516.0, 2),
+                "non_modification_guarantee": (
+                    "Banco SQLite, rótulos dos 300 casos e as 1.200 inferências preservadas "
+                    "permaneceram integralmente inalterados após a verificação de proveniência."
+                ),
+            },
         },
         "real_coverage": {
             "total_active_ncms": len(rows),

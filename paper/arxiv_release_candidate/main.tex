@@ -4,7 +4,7 @@
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}
-\usepackage[top=2.0cm,bottom=2.2cm,left=1.7cm,right=1.7cm,columnsep=0.6cm]{geometry}
+\usepackage[top=2.0cm,bottom=2.0cm,left=1.7cm,right=1.7cm,columnsep=0.6cm]{geometry}
 \usepackage{microtype}
 \emergencystretch=1.5em
 
@@ -21,6 +21,7 @@
 \usetikzlibrary{positioning,arrows.meta,shapes.geometric,fit}
 \usepackage[font=small,labelfont=bf]{caption}
 \usepackage{titlesec}
+\PassOptionsToPackage{hyphens}{url}
 \usepackage[
   colorlinks=true,
   linkcolor=blue!60!black,
@@ -29,6 +30,7 @@
   pdftitle={F3-Tax: A Frugal Neuro-Symbolic Architecture for Brazilian Fiscal Invoice Auditing on CPU-Only Edge Devices},
   pdfauthor={Henrique Oliveira}
 ]{hyperref}
+\def\UrlBreaks{\do\/\do-\do_\do.}
 
 % --- Code Listing Style (Reproducibility Bash Blocks) ---
 \lstdefinestyle{bashstyle}{
@@ -96,7 +98,7 @@ Brazil operates a heavily digitized indirect taxation infrastructure centered on
 
 Real-world SME ERP item descriptions (\texttt{xProd}) contain terse abbreviations (e.g., \texttt{"NTBK DELL LAT 5430 I7 16GB"} or \texttt{"REFRIG COCA COLA PET 2L FD C/6 UN"}), underspecified placeholders (e.g., \texttt{"ITEM DIVERSO COD 9981"}), and misclassified NCMs. Cloud-hosted frontier LLMs can interpret noisy descriptions, but deploying them for bulk invoice auditing raises recurring token costs, corporate privacy and LGPD compliance barriers, and reliability risks when neural models are asked to recall thousands of statutory definitions parametrically or execute base-10 financial rounding. Conversely, local 4-bit quantized Small Language Models (SLMs, 3B parameters) running on CPU-only office workstations (16\,GiB RAM) preserve data sovereignty but exhibit severe parametric capacity limits~\cite{qwen25}.
 
-We present \textbf{F3-Tax} (\textit{Frugal, Fast, and Faithful Tax Auditing Architecture}), a neuro-symbolic pipeline~\cite{garcez2023} engineered for commodity CPU-only workstations as a \textbf{complementary pre-filing semantic auditing and illustrative simulation layer} upstream of the official RFB \textit{Calculadora de Tributos}~\cite{rfb_calculadora}. F3-Tax neither replaces statutory tax engines nor claims legal validation of proposed codes; rather, it investigates the empirical trade-offs of combining streaming XML parsing, embedded SQLite/FTS5 retrieval, a 3B CPU-only SLM, optional GBNF decoding, hardened deterministic guardrails, and exact base-10 arithmetic.
+We present \textbf{F3-Tax} (\textit{Frugal, Fail-Safe, and Faithful Tax Auditing Architecture}), a neuro-symbolic pipeline~\cite{garcez2023} engineered for commodity CPU-only workstations as a \textbf{complementary asynchronous batch pre-filing semantic auditing and illustrative simulation layer} upstream of the official RFB \textit{Calculadora de Tributos}~\cite{rfb_calculadora}, targeting offline ERP catalog hygiene rather than synchronous real-time processing. F3-Tax neither replaces statutory tax engines nor claims legal validation of proposed codes; rather, it investigates the empirical trade-offs of combining streaming XML parsing, embedded SQLite/FTS5 retrieval, a 3B CPU-only SLM, optional GBNF decoding, hardened deterministic guardrails, and exact base-10 arithmetic.
 
 Our key contributions and audited empirical findings are:
 \begin{enumerate}
@@ -223,8 +225,8 @@ All experiments were executed on a commodity CPU-only workstation: Intel Core i7
 
 To benchmark semantic auditing reproducibly without exposing confidential taxpayer invoices under LGPD, we constructed a deterministic 300-case synthetic dataset (\texttt{data/benchmark\_300\_cases.json}) backed by \texttt{data/tipi\_official\_v2026.sqlite} with five exact strata: \textbf{100 coherent}, \textbf{60 gross errors} (cross-chapter), \textbf{80 fine errors} (intra-chapter), \textbf{40 ambiguous} (generic descriptions requiring abstention), and \textbf{20 out-of-subset NCMs} (synthetic \texttt{99xx} codes absent from the 81-code catalog). All reported accuracy, precision, recall, and F1 metrics measure agreement strictly against these \textbf{synthetic benchmark labels}---never legal NCM validation under official RFB/TIPI rulings.
 
-\paragraph{Catalog Coverage and Audited Label Simplifications.}
-Direct SQLite inspection confirms \textbf{81 active NCM codes across 21 chapters} (correcting an outdated comment in \texttt{build\_datasets.py} that cited 72 codes / 18 chapters), covering $\approx 0.78\%$ of Brazil's $\approx 10{,}400+$ official TIPI entries. Descriptions were manually curated from Decreto n\textsuperscript{o}~11.158/2022 and GECEX updates with explanatory commercial synonyms added in parentheses. An independent label check against the official TIPI (\texttt{results/v2\_catalog\_provenance\_audit.json}) identified \textbf{22 unique cases} with simplified or officially divergent labels: (i)~\texttt{8443.32.31} denotes liquid inkjet printers ($\le 420\,\text{mm}$) in official TIPI rather than laser printers (8 cases); (ii)~amoxicillin formally belongs to penicillin subitem \texttt{3004.10.12} rather than residual \texttt{3004.20.99} (3 cases); (iii)~paracetamol (\texttt{3004.90.45}) and dipyrone (\texttt{3004.90.69}) are aggregated under \texttt{3004.90.99} (5 cases); (iv)~15.6-inch laptops ($\approx 670\,\text{cm}^2$) exceed the $560\,\text{cm}^2$ screen threshold of \texttt{8471.30.12} and formally fall in \texttt{8471.30.19} (4 cases); and (v)~effervescent Vitamin~C (2 cases) is borderline between medicament (\texttt{3004.50.90}) and supplement (\texttt{2106.90.30}). We preserve the original 300-case benchmark and labels untouched for exact audit continuity, disclose these simplifications explicitly, and report a post-hoc sensitivity analysis excluding all 22 cases in Section~V-\ref{sec:sensitivity}.
+\paragraph{Catalog Coverage, Temporal Provenance, and Audited Label Simplifications.}
+Direct SQLite inspection confirms \textbf{81 active NCM codes across 21 chapters} (correcting an outdated comment in \texttt{build\_datasets.py} citing 72 codes / 18 chapters), covering $\approx 0.77\%$ of the \textbf{10,516} 8-digit codes in the official RFB TIPI consolidated through November~2026~\cite{rfb_tipi} ($\approx 0.78\%$ vs.\ $\approx 10{,}400+$). \textbf{Temporal provenance:} \texttt{data/tipi\_official\_v2026.sqlite} (SHA-256 \texttt{4ab17668...c763abc}, built 2026-11-30) was \textit{not} automatically ingested from the November~2026 release; it represents an earlier manually curated SH-2022 baseline (\texttt{TIPI\_2026.1}, \texttt{vigencia\_inicio=2026-01-01}) from Decreto n\textsuperscript{o}~11.158/2022 and prior GECEX/RFB updates with commercial synonyms in parentheses. Cross-checking against the official RFB \texttt{tipi.docx} (timestamp 2026-11-16; Decreto n\textsuperscript{o}~12.549/2025, Decreto n\textsuperscript{o}~12.665/2025, ADE~RFB n\textsuperscript{o}~1/2026, ADE~RFB n\textsuperscript{o}~5/2026; verified 2026-12-01, SHA-256 \texttt{f8fae1c7...dd94d70}) confirms \textbf{81/81 active code correspondence} (zero codes altered/suppressed by ADE~RFB n\textsuperscript{o}~5/2026) and \textbf{0/20} synthetic \texttt{invalid\_ncm} codes in the full 10,516-code schedule, leaving the database, labels, and inferences untouched. An independent label check against the official TIPI (\texttt{results/v2\_catalog\_provenance\_audit.json}) identified \textbf{22 unique cases} with simplified or officially divergent labels: (i)~\texttt{8443.32.31} denotes liquid inkjet printers ($\le 420\,\text{mm}$) in official TIPI rather than laser printers (8 cases); (ii)~amoxicillin formally belongs to penicillin subitem \texttt{3004.10.12} rather than residual \texttt{3004.20.99} (3 cases); (iii)~paracetamol (\texttt{3004.90.45}) and dipyrone (\texttt{3004.90.69}) are aggregated under \texttt{3004.90.99} (5 cases); (iv)~15.6-inch laptops ($\approx 670\,\text{cm}^2$) exceed the $560\,\text{cm}^2$ screen threshold of \texttt{8471.30.12} and formally fall in \texttt{8471.30.19} (4 cases); and (v)~effervescent Vitamin~C (2 cases) is borderline between medicament (\texttt{3004.50.90}) and supplement (\texttt{2106.90.30}). We preserve the original 300-case benchmark and labels untouched for exact audit continuity, disclose these simplifications explicitly, and report a post-hoc sensitivity analysis excluding all 22 cases in Section~V-\ref{sec:sensitivity}.
 
 \subsection{Ablation, Reprocessing, Lexical Baseline, and Statistical Protocol}
 
@@ -297,11 +299,11 @@ An earlier manuscript version reported an isolated $3.86\,\mu\text{s}$ microbenc
   }
 \end{table*}
 
-Two insights emerge from Table~\ref{tab:latency_breakdown}: (i)~warm isolated FTS5/BM25 retrieval takes $\approx 71.5\,\mu\text{s}$ median (virtually identical for \texttt{top\_k=3} and \texttt{top\_k=5}), whereas in-situ RAG retrieval logged during full Config~D execution shows a higher directly measured median of \textbf{253.5\,$\mu$s} (mean $258.8\,\mu\text{s}$, p95 $346.1\,\mu\text{s}$) due to CPU cache eviction across multi-second LLM calls; and (ii)~combining the Stage~1 mean ingestion cost ($836.02\,\mu\text{s}$) with the sum of per-stage deterministic medians (RAG + prompt + guardrails + \texttt{Decimal} + serialization) yields an \textit{aggregated stage-sum estimate} of $\approx 0.96$--$1.12\,\text{ms/item}$ ($\approx 0.0105\%$--$0.0123\%$ of the $7.85$--$9.18\,\text{s}$ reconciled end-to-end latency; not a simultaneously measured median of sums), confirming extreme neural dominance without relying on an understated $3.86\,\mu\text{s}$ microbenchmark.
+Two insights emerge from Table~\ref{tab:latency_breakdown}: (i)~warm isolated FTS5/BM25 retrieval takes $\approx 71.5\,\mu\text{s}$ median (virtually identical for \texttt{top\_k=3} and \texttt{top\_k=5}), whereas in-situ RAG retrieval logged during full Config~D execution shows a higher directly measured median of \textbf{253.5\,$\mu$s} (mean $258.8\,\mu\text{s}$, p95 $346.1\,\mu\text{s}$) due to CPU cache eviction across multi-second LLM calls; and (ii)~combining the Stage~1 mean ingestion cost ($836.02\,\mu\text{s}$) with the sum of per-stage deterministic medians (RAG + prompt + guardrails + \texttt{Decimal} + serialization) yields an \textit{aggregated stage-sum estimate} of $962.8\,\mu\text{s}$ (warm RAG) to $1{,}124.5\,\mu\text{s}$ (in-situ Config~D RAG), corresponding to \textbf{$\approx 0.0123\%$} of the reconciled end-to-end latency in both configurations (Config~B: $962.8\,\mu\text{s} / 7.8514\,\text{s} \approx 0.0123\%$; Config~D: $1{,}124.5\,\mu\text{s} / 9.1777\,\text{s} \approx 0.0123\%$; stage-sum estimates, not simultaneously measured medians of sums), confirming extreme neural dominance without relying on an understated $3.86\,\mu\text{s}$ microbenchmark.
 
 \subsection{300-Case Semantic Audit: Decision Matrices, Separated Metrics, and Reprocessing}
 
-Independent auditing of the 1,200 preserved predictions from commit \texttt{8ecb33a} exposed two critical reporting defects in the prior draft: (i)~interpreting ``100\% coherence precision'' as ``no coherent item was falsely flagged as incorrect,'' when in reality 100\% precision ($39/39$) means zero \textit{error} cases were accepted as coherent, whereas among the 100 truly coherent items in Config~D only \textbf{39} were accepted, \textbf{46} were abstained, and \textbf{15} were wrongly flagged incoherent; and (ii)~the presence of \textbf{18 records} in Configs~B/D (and \textbf{136} in A/C) exhibiting the inconsistent state \texttt{is\_ncm\_coherent=false}, \texttt{needs\_human\_review=false}, and \texttt{corrected\_ncm=null}, plus \textbf{3} out-of-catalog proposed NCMs in Config~D (\texttt{51021000}, \texttt{49241000}, \texttt{41111000}).
+Independent auditing of the 1,200 preserved predictions from commit \texttt{8ecb33a} exposed two critical reporting defects in the prior draft: (i)~interpreting ``100\% coherence precision'' as ``no coherent item was falsely flagged as incorrect,'' when in reality 100\% precision ($39/39$) means zero \textit{error} cases were accepted as coherent, whereas among the 100 truly coherent items in Config~D only \textbf{39} were accepted, \textbf{46} were abstained, and \textbf{15} were wrongly flagged incoherent; and (ii)~the presence of \textbf{18 records} in Configs~B/D (and \textbf{136} in A/C) exhibiting the inconsistent state \texttt{is\_ncm\_coherent=\allowbreak false}, \texttt{needs\_human\_review=\allowbreak false}, and \texttt{corrected\_ncm=null}, plus \textbf{3} out-of-catalog proposed NCMs in Config~D (\texttt{51021000}, \texttt{49241000}, \texttt{41111000}).
 
 Table~\ref{tab:decision_matrices} presents the complete decision matrices with absolute denominators across all five strata for both the preserved \texttt{8ecb33a} records and the deterministic \textbf{v2 guardrail reprocessing} over the exact same 1,200 raw outputs. Table~\ref{tab:ablation_metrics} separates the four metric families---coherence acceptance, error detection, exact NCM correction against synthetic benchmark labels, and abstention/coverage---together with primary 95\% cluster-bootstrap CIs.
 
@@ -366,6 +368,10 @@ Table~\ref{tab:decision_matrices} presents the complete decision matrices with a
     \bottomrule
   \end{tabular}%
   }
+  \vspace{2pt}
+  \begin{minipage}{\textwidth}
+  \scriptsize\textit{Table notes:} \textbf{Coh.\ Prec.}\ is coherence acceptance precision computed over the 260 non-ambiguous cases (excluding the 40 ambiguous cases). \textbf{Err.\ Det.\ P/R/F1} is binary error-detection evaluation over the 160 error cases (positive class) and 100 coherent cases (negative class), excluding the 40 ambiguous cases; proposed corrections and invalid states count as positive error detections, whereas abstentions count as undetected errors. \textbf{Raw Ctr.}\ is raw output contract/schema validity prior to deterministic post-processing, distinct from raw JSON syntactic validity (100.0\% across all four configs).
+  \end{minipage}
 \end{table*}
 
 \paragraph{Key Statistical \& Guardrail Findings.}
@@ -471,26 +477,28 @@ All code (\texttt{src/}), automated tests (\texttt{tests/}), preserved original 
 All deterministic reprocessing, lexical baselines, unit tests, and hash verifications reproduce bit-for-bit on Python~3.14 using the pinned lockfile (\texttt{requirements-lock.txt}) and cryptographic manifest (\texttt{results/hashes\_manifest.json}). For live neural re-execution (\texttt{Qwen2.5-3B-Instruct-Q4\_K\_M.gguf}, revision \texttt{7dabda4d13d513e3e842b20f0d435c732f172cbe}, SHA-256 \texttt{626b4a66...a9615c62d}), greedy decoding ($T=0.0$, \texttt{seed=42}) is deterministic on identical hardware/binaries, though minor token-level drift may occur across distinct CPU ISAs (AVX2/AVX-512/NEON) or BLAS builds; we therefore avoid universal cross-hardware determinism claims.
 
 \begin{lstlisting}[style=bashstyle]
-# 1. Clone repository & install exact pinned CPU dependencies
+# 1. Clone repo & install pinned CPU dependencies
 git clone https://github.com/henrique-polybee/f3-tax.git
 cd f3-tax && git checkout review/major-revision
 pip install lxml==6.2.1 pydantic==2.12.4 psutil==7.2.2 \
-  huggingface_hub==1.11.0 numpy==2.3.5 pytest==9.0.1 pypdf==6.4.1
-pip install llama-cpp-python==0.3.38 --only-binary=llama-cpp-python \
+  huggingface_hub==1.11.0 numpy==2.3.5 pytest==9.0.1 \
+  pypdf==6.4.1
+pip install llama-cpp-python==0.3.38 \
+  --only-binary=llama-cpp-python \
   --extra-index-url https://abetlen.github.io/llama-cpp-python/whl/cpu
 
-# 2. Verify preserved artifact SHA-256 hashes & guardrail unit tests
+# 2. Verify SHA-256 hashes & guardrail unit tests
 python -m pytest -v tests/
 
-# 3. Reproduce v2 deterministic reprocessing, matrices, CIs & paired tests
+# 3. Reproduce v2 reprocessing, matrices, CIs & tests
 python benchmarks/reprocess_and_evaluate_v2.py
 
-# 4. Reproduce lexical baseline, catalog audit & post-hoc sensitivity (excl. 22)
+# 4. Reproduce lexical baseline, catalog & sensitivity
 python benchmarks/run_lexical_baseline.py
 python benchmarks/audit_catalog_and_labels.py
 python benchmarks/run_sensitivity_analysis_v2.py
 
-# 5. Reproduce GBNF runtime audit & separated latency + live RSS profile
+# 5. Reproduce GBNF audit & latency + live RSS profile
 python benchmarks/audit_gbnf_runtime.py
 python benchmarks/profile_stages_and_rss.py
 \end{lstlisting}
@@ -505,8 +513,10 @@ In accordance with Polybee AI Research Laboratory open-science standards, the au
 % ============================================================================
 % REFERENCES
 % ============================================================================
-{\small
+{\footnotesize\raggedright
 \begin{thebibliography}{16}
+\setlength{\itemsep}{0.6pt plus 0.3pt}
+\setlength{\parskip}{0pt}
 
 \bibitem{sefaz_nfe}
 ENCAT / Secretaria da Fazenda (SEFAZ),
@@ -515,8 +525,8 @@ Portal Nacional da NF-e, Minist\'{e}rio da Fazenda, Brazil, 2023.
 
 \bibitem{rfb_tipi}
 Receita Federal do Brasil (RFB),
-``Tabela de Incid\^{e}ncia do Imposto sobre Produtos Industrializados (TIPI) -- Decreto n\textsuperscript{o} 11.158/2022 e Atualiza\c{c}\~{o}es NCM/GECEX,''
-Bras\'{i}lia, DF, Brazil, 2022--2026.
+``Tabela de Incid\^{e}ncia do Imposto sobre Produtos Industrializados (TIPI) -- Decreto n\textsuperscript{o}~11.158/2022, atualizada at\'{e} novembro de 2026 (incluindo Decreto n\textsuperscript{o}~12.549/2025, Decreto n\textsuperscript{o}~12.665/2025, ADE~RFB n\textsuperscript{o}~1/2026 e ADE~RFB n\textsuperscript{o}~5, de 22 de setembro de 2026),''
+Minist\'{e}rio da Fazenda, Bras\'{i}lia, DF, Brazil, snapshot verified Dec.~1, 2026. Available: \url{https://www.gov.br/receitafederal/pt-br/acesso-a-informacao/legislacao/tipi-tabela-de-incidencia-do-imposto-sobre-produtos-industrializados}
 
 \bibitem{brazil_ec132}
 Congresso Nacional do Brasil,
@@ -535,8 +545,8 @@ Congresso Nacional do Brasil,
 
 \bibitem{rfb_calculadora}
 Receita Federal do Brasil (RFB) / SERPRO,
-``Calculadora de Tributos Oficial da Reforma Tribut\'{a}ria (Motor Open-Source de Apura\c{c}\~{a}o CBS/IBS/IS -- EC~132/2023, LC~214/2025 e LC~227/2026),''
-Minist\'{e}rio da Fazenda, Bras\'{i}lia, Brazil, 2025--2026. Available: \url{https://piloto-cbs.tributos.gov.br/}
+``Calculadora de Tributos Oficial da Reforma Tribut\'{a}ria (Motor Open-Source de Apura\c{c}\~{a}o CBS/IBS/IS -- EC~132/2023, LC~214/2025 e LC~227/2026; Portaria Cotec n\textsuperscript{o}~342, de 12 de novembro de 2026, licen\c{c}a MIT),''
+Minist\'{e}rio da Fazenda, Bras\'{i}lia, Brazil, 2025--2026. Portal: \url{https://piloto-cbs.tributos.gov.br/}; GitHub: \url{https://github.com/ReceitaFederal/calculadora-rtc-regime-regular}; Institutional announcement: \url{https://www.gov.br/receitafederal/pt-br/assuntos/noticias/2026/novembro/receita-federal-publica-primeiro-codigo-fonte-aberto-no-github-e-amplia-transparencia-da-reforma-tributaria/}
 
 \bibitem{bid2023}
 I.~Marra de Arti\~{n}ano, F.~Riottini Depetris, and C.~Volpe Martincus,
