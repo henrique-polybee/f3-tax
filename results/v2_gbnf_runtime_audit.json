@@ -1,0 +1,188 @@
+{
+  "audit_version": "v2-remediation",
+  "purpose": "Independent verification of GBNF grammar compilation, runtime enforcement, and incremental empirical benefit.",
+  "grammar_compilation": {
+    "llama_cpp_version": "0.3.38",
+    "llama_cpp_file": "C:\\Users\\henri\\AppData\\Roaming\\Python\\Python314\\site-packages\\llama_cpp\\__init__.py",
+    "has_from_pydantic_model": false,
+    "has_from_json_schema": true,
+    "compilation_path_used": "from_json_schema",
+    "fallback_relaxed_schema_used": false,
+    "create_chat_completion_has_grammar_param": true,
+    "create_chat_completion_signature": "(self, messages: 'List[ChatCompletionRequestMessage]', functions: 'Optional[List[ChatCompletionFunction]]' = None, function_call: 'Optional[ChatCompletionRequestFunctionCall]' = None, tools: 'Optional[List[ChatCompletionTool]]' = None, tool_choice: 'Optional[ChatCompletionToolChoiceOption]' = None, temperature: 'float' = 0.2, top_p: 'float' = 0.95, top_k: 'int' = 40, min_p: 'float' = 0.05, typical_p: 'float' = 1.0, stream: 'bool' = False, stop: 'Optional[Union[str, List[str]]]' = [], seed: 'Optional[int]' = None, response_format: 'Optional[ChatCompletionRequestResponseFormat]' = None, max_tokens: 'Optional[int]' = None, presence_penalty: 'float' = 0.0, frequency_penalty: 'float' = 0.0, repeat_penalty: 'float' = 1.0, tfs_z: 'float' = 1.0, mirostat_mode: 'int' = 0, mirostat_tau: 'float' = 5.0, mirostat_eta: 'float' = 0.1, model: 'Optional[str]' = None, logits_processor: 'Optional[LogitsProcessorList]' = None, grammar: 'Optional[LlamaGrammar]' = None, logit_bias: 'Optional[Dict[int, float]]' = None, logprobs: 'Optional[bool]' = None, top_logprobs: 'Optional[int]' = None) -> 'Union[CreateChatCompletionResponse, Iterator[CreateChatCompletionStreamResponse]]'",
+    "create_chat_completion_forwards_grammar": true,
+    "pydantic_json_schema": {
+      "additionalProperties": false,
+      "description": "Contrato estruturado estrito para Grammar-Constrained Decoding do SLM fiscal.",
+      "properties": {
+        "clean_description": {
+          "description": "Descrição normalizada do produto sem abreviações crípticas de ERP.",
+          "minLength": 1,
+          "title": "Clean Description",
+          "type": "string"
+        },
+        "is_ncm_coherent": {
+          "description": "Indica se o NCM informado é semanticamente coerente com o produto.",
+          "title": "Is Ncm Coherent",
+          "type": "boolean"
+        },
+        "needs_human_review": {
+          "description": "True em casos ambíguos/dúbios, forçando abstenção e revisão humana.",
+          "title": "Needs Human Review",
+          "type": "boolean"
+        },
+        "corrected_ncm": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9]{8}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "NCM brasileiro estrito (^[0-9]{8}$), diferente do original, somente se incoerente e sem abstenção; senão null.",
+          "title": "Corrected Ncm"
+        },
+        "reasoning": {
+          "description": "Justificativa curta e objetiva em português (máximo 150 caracteres).",
+          "maxLength": 150,
+          "minLength": 1,
+          "title": "Reasoning",
+          "type": "string"
+        }
+      },
+      "required": [
+        "clean_description",
+        "is_ncm_coherent",
+        "needs_human_review",
+        "corrected_ncm",
+        "reasoning"
+      ],
+      "title": "TaxSemanticOutput",
+      "type": "object"
+    },
+    "pydantic_json_schema_sha256": "ef40ce85e78392ed0949c497496c87f0e6ef09bff22872b9ef30ec6256c41628",
+    "compiled_gbnf_grammar": "boolean ::= (\"true\" | \"false\") space\nchar ::= [^\"\\\\] | \"\\\\\" ([\"\\\\/bfnrt] | \"u\" [0-9a-fA-F] [0-9a-fA-F] [0-9a-fA-F] [0-9a-fA-F])\nclean-description ::= \"\\\"\" char+ \"\\\"\" space\nclean-description-kv ::= \"\\\"clean_description\\\"\" space \":\" space clean-description\ncorrected-ncm ::= corrected-ncm-0 | null\ncorrected-ncm-0 ::= \"\\\"\" corrected-ncm-0-1 corrected-ncm-0-1 corrected-ncm-0-1 corrected-ncm-0-1 corrected-ncm-0-1 corrected-ncm-0-1 corrected-ncm-0-1 corrected-ncm-0-1 \"\\\"\" space\ncorrected-ncm-0-1 ::= [0-9]\ncorrected-ncm-kv ::= \"\\\"corrected_ncm\\\"\" space \":\" space corrected-ncm\nis-ncm-coherent-kv ::= \"\\\"is_ncm_coherent\\\"\" space \":\" space boolean\nneeds-human-review-kv ::= \"\\\"needs_human_review\\\"\" space \":\" space boolean\nnull ::= \"null\" space\nreasoning ::= \"\\\"\" char (char (char (char (char (char (char (char (char (char (char (char (char (char (char (char (char (char (char (char (char (char (char (char (char (char (char (char (char (char (char (char (char (char (char (char (char (char (char (char (char (char (char (char (char (char (char (char (char (char (char (char (char (char (char (char (char (char (char (char (char (char (char (char (char (char (char (char (char (char (char (char (char (char (char (char (char (char (char (char (char (char (char (char (char (char (char (char (char (char (char (char (char (char (char (char (char (char (char (char (char (char (char (char (char (char (char (char (char (char (char (char (char (char (char (char (char (char (char (char (char (char (char (char (char (char (char (char (char (char (char (char (char (char (char (char (char (char (char (char (char (char (char (char (char (char (char (char (char (char)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)?)? \"\\\"\" space\nreasoning-kv ::= \"\\\"reasoning\\\"\" space \":\" space reasoning\nroot ::= \"{\" space clean-description-kv \",\" space is-ncm-coherent-kv \",\" space needs-human-review-kv \",\" space corrected-ncm-kv \",\" space reasoning-kv \"}\" space\nspace ::= \" \"?",
+    "compiled_gbnf_sha256": "5e4f70dffafb027b048b1820c51ce6556fe287b1707bcc1bc7952d4d69a1dae9",
+    "grammar_object_type": "LlamaGrammar",
+    "grammar_has_reset": false
+  },
+  "original_ablation_comparison": {
+    "total_records": 1200,
+    "ac_identical_raw_outputs": 300,
+    "ac_diff_count": 0,
+    "ac_diffs": [],
+    "bd_identical_raw_outputs": 299,
+    "bd_diff_count": 1,
+    "bd_diffs": [
+      {
+        "case_id": "F3T-006",
+        "category": "coherent",
+        "declared_ncm": "84716053",
+        "raw_B": "{\"clean_description\":\"Mouse gamer com fio HYPERX Pulsefire 6200dpi\",\"is_ncm_coherent\":false,\"needs_human_review\":false,\"corrected_ncm\":\"5102\",\"reasoning\":\"Mouse não corresponde ao NCM 84716053, requer revisão humana.\"}",
+        "raw_D": "{\"clean_description\":\"Mouse gamer com fio HYPERX Pulsefire 6200dpi\",\"is_ncm_coherent\":false,\"needs_human_review\":false,\"corrected_ncm\":\"51021000\",\"reasoning\":\"Mouse gamer não corresponde ao NCM 84716053.\"}",
+        "pred_B": {
+          "coherent": false,
+          "review": true,
+          "corrected_ncm": null,
+          "raw_valid": false,
+          "guard_triggered": true
+        },
+        "pred_D": {
+          "coherent": false,
+          "review": false,
+          "corrected_ncm": "51021000",
+          "raw_valid": true,
+          "guard_triggered": false
+        }
+      }
+    ],
+    "per_config_summary": {
+      "A": {
+        "n": 300,
+        "raw_json_syntax_ok": 300,
+        "raw_contract_valid": 290,
+        "raw_contract_valid_pct": 96.67,
+        "postprocessed_valid": 300,
+        "median_total_latency_ms": 6145.72,
+        "mean_total_latency_ms": 6169.65,
+        "median_inference_latency_ms": 6145.72
+      },
+      "B": {
+        "n": 300,
+        "raw_json_syntax_ok": 300,
+        "raw_contract_valid": 244,
+        "raw_contract_valid_pct": 81.33,
+        "postprocessed_valid": 300,
+        "median_total_latency_ms": 7851.8,
+        "mean_total_latency_ms": 7928.2,
+        "median_inference_latency_ms": 7851.4
+      },
+      "C": {
+        "n": 300,
+        "raw_json_syntax_ok": 300,
+        "raw_contract_valid": 290,
+        "raw_contract_valid_pct": 96.67,
+        "postprocessed_valid": 300,
+        "median_total_latency_ms": 6797.69,
+        "mean_total_latency_ms": 6789.32,
+        "median_inference_latency_ms": 6797.69
+      },
+      "D": {
+        "n": 300,
+        "raw_json_syntax_ok": 300,
+        "raw_contract_valid": 245,
+        "raw_contract_valid_pct": 81.67,
+        "postprocessed_valid": 300,
+        "median_total_latency_ms": 9178.03,
+        "mean_total_latency_ms": 9231.16,
+        "median_inference_latency_ms": 9177.74
+      }
+    }
+  },
+  "live_runtime_verification": {
+    "runtime_config": {
+      "model_file": "qwen2.5-3b-instruct-q4_k_m.gguf",
+      "n_ctx": 1536,
+      "n_threads": 4,
+      "n_threads_batch": 8,
+      "n_batch": 256,
+      "max_tokens": 160,
+      "temperature": 0.0,
+      "top_p": 1.0,
+      "seed": 42,
+      "n_gpu_layers": 0,
+      "use_mmap": true,
+      "use_mlock": false
+    },
+    "f3t_006_reproduction": {
+      "case_id": "F3T-006",
+      "xProd": "MOUSE GAMER COM FIO HYPERX PULSEFIRE 6200DPI",
+      "declared_ncm": "84716053",
+      "without_gbnf": {
+        "raw_output": "{\"clean_description\":\"Mouse gamer com fio HYPERX Pulsefire 6200 DPI\",\"is_ncm_coherent\":false,\"needs_human_review\":false,\"corrected_ncm\":\"5102\",\"reasoning\":\"Mouse não corresponde ao NCM 84716053, requer revisão humana.\"}",
+        "latency_ms": 13143.08
+      },
+      "with_gbnf": {
+        "raw_output": "{\"clean_description\":\"Mouse gamer com fio HYPERX Pulsefire 6200 DPI\",\"is_ncm_coherent\":false,\"needs_human_review\":false,\"corrected_ncm\":\"51021000\",\"reasoning\":\"Mouse gamer não corresponde ao NCM 84716053.\"}",
+        "latency_ms": 6645.85
+      },
+      "divergence_reproduced": true
+    },
+    "adversarial_non_json_probe": {
+      "prompt": "Explique em duas frases curtas o que é um notebook.",
+      "without_gbnf": {
+        "raw_output": "Um notebook, também conhecido como laptop, é um tipo de computador portátil que combina um processador, memória, armazenamento e dispositivos de entrada e saída em um único dispositivo compacto, permitindo sua utilização em diferentes locais sem a necessidade de uma mesa fixa.",
+        "latency_ms": 4079.97,
+        "is_valid_json": false
+      },
+      "with_gbnf": {
+        "raw_output": "{ \"clean_description\": \"Um notebook, também conhecido como laptop, é um computador portátil que combina um processador, memória RAM, armazenamento, e um monitor em um único dispositivo compacto, permitindo sua utilização em diferentes locais.\" , \"is_ncm_coherent\": false, \"needs_human_review\": true, \"corrected_ncm\": \"12345678\" , \"reasoning\": \"O termo 'notebook' é frequentemente usado para descrever um computador portátil, mas a definição precisa é um computador portátil que inclui um teclad\" }",
+        "latency_ms": 13660.8,
+        "matches_5key_schema": true
+      },
+      "gbnf_enforced_at_runtime": true
+    }
+  }
+}

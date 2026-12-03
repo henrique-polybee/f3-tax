@@ -1,0 +1,294 @@
+{
+  "schema_version": "2.0.0-remediation",
+  "catalog_file": "data/tipi_official_v2026.sqlite",
+  "catalog_sha256": "4ab176683cac6e515401fdaff3b66a46b6b82094d6b914739c8116772c763abc",
+  "provenance": {
+    "construction_method": "manual_curation_for_controlled_benchmarking",
+    "is_full_official_tipi_import": false,
+    "reference_normative_source": "Decreto nº 11.158/2022 (TIPI) e atualizações GECEX/RFB (SH-2022)",
+    "description_style": "Descrições derivadas manualmente das posições/subitens da TIPI com sinônimos comerciais explicativos entre parênteses (ex.: '(notebooks e laptops)', '(refrigerantes)') para viabilizar o benchmark reproduzível controlado.",
+    "build_script_doc_discrepancy_noted": "O comentário histórico em data/build_datasets.py mencionava '72 NCMs (18 capítulos)', mas a auditoria direta do SQLite confirma 81 NCMs ativos distribuídos em 21 capítulos.",
+    "sqlite_metadata_table": {
+      "ato_legal": "Decreto nº 11.158/2022 e atualizações GECEX/RFB vigentes em 2026 (referência complementar à Calculadora de Tributos oficial da RFB — EC 132/2023, LC 214/2025)",
+      "tipi_version": "TIPI_2026.1",
+      "vigencia_fim": "VIGENTE",
+      "vigencia_inicio": "2026-01-01"
+    },
+    "temporal_version_declaration": "data/tipi_official_v2026.sqlite (gerado em 2026-11-30 por data/build_datasets.py, SHA-256 4ab176683cac6e515401fdaff3b66a46b6b82094d6b914739c8116772c763abc) representa um baseline experimental curado manualmente (tipi_version='TIPI_2026.1', vigencia_inicio='2026-01-01') derivado da base SH-2022 (Decreto nº 11.158/2022 e atualizações GECEX/RFB anteriores), NÃO uma ingestão automatizada da consolidação oficial da RFB atualizada até novembro de 2026 (ADE RFB nº 5/2026).",
+    "official_rfb_tipi_nov2026_snapshot_verification": {
+      "official_portal_url": "https://www.gov.br/receitafederal/pt-br/acesso-a-informacao/legislacao/tipi-tabela-de-incidencia-do-imposto-sobre-produtos-industrializados",
+      "official_docx_url": "https://www.gov.br/receitafederal/pt-br/acesso-a-informacao/legislacao/documentos-e-arquivos/tipi.docx",
+      "official_consolidation_scope": "TIPI atualizada até novembro de 2026 (Decreto nº 11.158/2022, incorporando Decreto nº 12.549/2025, Decreto nº 12.665/2025, ADE RFB nº 1/2026 e ADE RFB nº 5, de 22 de setembro de 2026)",
+      "official_docx_internal_modified_utc": "2026-11-16T19:25:00Z",
+      "snapshot_verified_date": "2026-12-01",
+      "official_docx_sha256": "f8fae1c780c163889ea81ee4516ff98378bd36f7cf7dd318c44d7be47dd94d70",
+      "official_tipi_total_8digit_ncms": 10516,
+      "sqlite_81_active_in_official_nov2026": 81,
+      "sqlite_81_missing_or_suppressed_in_nov2026": 0,
+      "synthetic_20_invalid_ncms_in_official_nov2026": 0,
+      "approx_coverage_pct_of_official_10516": 0.77,
+      "non_modification_guarantee": "Banco SQLite, rótulos dos 300 casos e as 1.200 inferências preservadas permaneceram integralmente inalterados após a verificação de proveniência."
+    }
+  },
+  "real_coverage": {
+    "total_active_ncms": 81,
+    "total_chapters": 21,
+    "official_tipi_approx_active_ncms": 10400,
+    "approx_coverage_pct_of_official_tipi": 0.78,
+    "chapters_breakdown": [
+      {
+        "chapter": "04",
+        "chapter_name": "Leite e laticínios; ovos de aves; mel natural",
+        "ncm_count": 5
+      },
+      {
+        "chapter": "09",
+        "chapter_name": "Café, chá, mate e especiarias",
+        "ncm_count": 5
+      },
+      {
+        "chapter": "10",
+        "chapter_name": "Cereais",
+        "ncm_count": 4
+      },
+      {
+        "chapter": "17",
+        "chapter_name": "Açúcares e produtos de confeitaria",
+        "ncm_count": 3
+      },
+      {
+        "chapter": "19",
+        "chapter_name": "Preparações à base de cereais, farinhas, amidos, féculas ou leite",
+        "ncm_count": 4
+      },
+      {
+        "chapter": "22",
+        "chapter_name": "Bebidas, líquidos alcoólicos e vinagres",
+        "ncm_count": 5
+      },
+      {
+        "chapter": "25",
+        "chapter_name": "Sal; enxofre; terras e pedras; gesso, cal e cimento",
+        "ncm_count": 3
+      },
+      {
+        "chapter": "30",
+        "chapter_name": "Produtos farmacêuticos",
+        "ncm_count": 4
+      },
+      {
+        "chapter": "33",
+        "chapter_name": "Óleos essenciais e resinoides; produtos de perfumaria ou de toucador",
+        "ncm_count": 4
+      },
+      {
+        "chapter": "34",
+        "chapter_name": "Sabões, agentes orgânicos de superfície, preparações para lavagem",
+        "ncm_count": 3
+      },
+      {
+        "chapter": "39",
+        "chapter_name": "Plásticos e suas obras",
+        "ncm_count": 4
+      },
+      {
+        "chapter": "40",
+        "chapter_name": "Borracha e suas obras",
+        "ncm_count": 4
+      },
+      {
+        "chapter": "48",
+        "chapter_name": "Papel e cartão; obras de pasta de celulose",
+        "ncm_count": 4
+      },
+      {
+        "chapter": "61",
+        "chapter_name": "Vestuário e seus acessórios, de malha",
+        "ncm_count": 2
+      },
+      {
+        "chapter": "62",
+        "chapter_name": "Vestuário e seus acessórios, exceto de malha",
+        "ncm_count": 1
+      },
+      {
+        "chapter": "64",
+        "chapter_name": "Calçados, polainas e artefatos semelhantes",
+        "ncm_count": 3
+      },
+      {
+        "chapter": "73",
+        "chapter_name": "Obras de ferro fundido, ferro ou aço",
+        "ncm_count": 4
+      },
+      {
+        "chapter": "84",
+        "chapter_name": "Reatores nucleares, caldeiras, máquinas, aparelhos e instrumentos mecânicos",
+        "ncm_count": 6
+      },
+      {
+        "chapter": "85",
+        "chapter_name": "Máquinas, aparelhos e materiais elétricos",
+        "ncm_count": 7
+      },
+      {
+        "chapter": "87",
+        "chapter_name": "Veículos automóveis, tratores, ciclos e suas partes e acessórios",
+        "ncm_count": 4
+      },
+      {
+        "chapter": "96",
+        "chapter_name": "Obras diversas",
+        "ncm_count": 2
+      }
+    ]
+  },
+  "dataset_variant_dependence": {
+    "total_benchmark_cases": 300,
+    "unique_target_or_declared_ncm_clusters": 79,
+    "min_cases_per_cluster": 1,
+    "median_cases_per_cluster": 4,
+    "max_cases_per_cluster": 9,
+    "top_10_most_frequent_clusters": [
+      [
+        "84713012",
+        9
+      ],
+      [
+        "85171300",
+        8
+      ],
+      [
+        "84716053",
+        7
+      ],
+      [
+        "09012100",
+        7
+      ],
+      [
+        "22021000",
+        7
+      ],
+      [
+        "84716052",
+        6
+      ],
+      [
+        "84433231",
+        6
+      ],
+      [
+        "85176241",
+        6
+      ],
+      [
+        "85285200",
+        6
+      ],
+      [
+        "85395200",
+        6
+      ]
+    ]
+  },
+  "dubious_or_simplified_labels_audit": [
+    {
+      "ncm_in_experimental_catalog": "84433231",
+      "issue_type": "official_tipi_description_mismatch",
+      "severity": "high",
+      "experimental_description": "Impressoras a laser monocromáticas ou coloridas conectáveis a máquinas de processamento de dados",
+      "official_tipi_note": "Na TIPI oficial (Decreto nº 11.158/2022), 8443.32.31 corresponde a impressoras a jato de tinta líquida (largura <= 420 mm). Impressoras a laser/eletrostáticas pertencem aos subitens 8443.32.33 / 8443.32.35 / 8443.32.39.",
+      "affected_case_ids": [
+        "F3T-010",
+        "F3T-011",
+        "F3T-112",
+        "F3T-117",
+        "F3T-166",
+        "F3T-167",
+        "F3T-168",
+        "F3T-270"
+      ]
+    },
+    {
+      "ncm_in_experimental_catalog": "30042099",
+      "issue_type": "more_specific_official_subitem_exists",
+      "severity": "high",
+      "experimental_description": "Medicamentos contendo antibióticos, apresentados em doses ou acondicionados para venda a retalho",
+      "official_tipi_note": "A amoxicilina é derivada de penicilina e enquadra-se na TIPI oficial no código específico 3004.10.12 (Amoxicilina ou seus sais), e não no residual 3004.20.99 (Outros medicamentos contendo outros antibióticos).",
+      "affected_case_ids": [
+        "F3T-070",
+        "F3T-156",
+        "F3T-213"
+      ]
+    },
+    {
+      "ncm_in_experimental_catalog": "30049099",
+      "issue_type": "more_specific_official_subitem_exists",
+      "severity": "medium",
+      "experimental_description": "Outros medicamentos constituídos por produtos misturados ou não, para fins terapêuticos, em doses (analgésicos e antitérmicos)",
+      "official_tipi_note": "Na TIPI oficial vigente, paracetamol possui subitem específico (3004.90.45) e dipirona sódica é comumente enquadrada em 3004.90.69 (ou 3004.90.99 apenas como residual quando ausente especificação). O benchmark agrega ambos sob 3004.90.99.",
+      "affected_case_ids": [
+        "F3T-068",
+        "F3T-069",
+        "F3T-121",
+        "F3T-216",
+        "F3T-286"
+      ]
+    },
+    {
+      "ncm_in_experimental_catalog": "84713012",
+      "issue_type": "technical_dimension_threshold_edge_case",
+      "severity": "medium",
+      "experimental_description": "Máquinas automáticas para processamento de dados, portáteis, de peso inferior a 3,5 kg, com tela superior a 140 cm² (notebooks e laptops)",
+      "official_tipi_note": "Na TIPI oficial, 8471.30.12 exige peso < 3,5 kg e área de tela > 140 cm² e < 560 cm². Notebooks de 14 polegadas (~540 cm²) atendem ao limite, mas modelos de 15,6 polegadas (~670 cm²) ultrapassam 560 cm² e formalmente recaem no residual 8471.30.19 ('Outras').",
+      "affected_case_ids": [
+        "F3T-003",
+        "F3T-004",
+        "F3T-103",
+        "F3T-162"
+      ]
+    },
+    {
+      "ncm_in_experimental_catalog": "30045090",
+      "issue_type": "regulatory_borderline_classification",
+      "severity": "low",
+      "experimental_description": "Medicamentos contendo vitaminas ou suplementos vitamínicos, apresentados em doses",
+      "official_tipi_note": "Vitamina C 1g efervescente pode classificar-se em 3004.50.90 (medicamento com vitaminas registrado na ANVISA) ou 2106.90.30 (suplemento alimentar), dependendo do registro sanitário do fabricante.",
+      "affected_case_ids": [
+        "F3T-072",
+        "F3T-215"
+      ]
+    },
+    {
+      "ncm_in_experimental_catalog": "INVALID_NCM_STRATUM_20",
+      "issue_type": "subset_absence_vs_official_nonexistence",
+      "severity": "methodological",
+      "experimental_description": "20 casos sintéticos com sufixo 99xx ausentes do catálogo de 81 NCMs",
+      "official_tipi_note": "Todos os 20 códigos sintéticos (ex.: 84719988, 22029988, 04019900) foram conferidos como ausentes do subconjunto experimental de 81 códigos. Entretanto, em auditoria real, ausência em um subconjunto parcial jamais deve ser tratada como prova automática de inexistência na TIPI oficial vigente (~10.400+ códigos).",
+      "affected_case_ids": [
+        "F3T-281",
+        "F3T-282",
+        "F3T-283",
+        "F3T-284",
+        "F3T-285",
+        "F3T-286",
+        "F3T-287",
+        "F3T-288",
+        "F3T-289",
+        "F3T-290",
+        "F3T-291",
+        "F3T-292",
+        "F3T-293",
+        "F3T-294",
+        "F3T-295",
+        "F3T-296",
+        "F3T-297",
+        "F3T-298",
+        "F3T-299",
+        "F3T-300"
+      ]
+    }
+  ],
+  "total_unique_cases_flagged_in_label_audit": 22
+}

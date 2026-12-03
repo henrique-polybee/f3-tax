@@ -1,0 +1,29 @@
+# Canonical line endings for cross-platform SHA-256 hash portability (Linux/macOS/Windows)
+* text=auto eol=lf
+
+# Textual source, dataset, result, documentation, and LaTeX files -> always LF
+*.py text eol=lf
+*.json text eol=lf
+*.jsonl text eol=lf
+*.csv text eol=lf
+*.md text eol=lf
+*.txt text eol=lf
+*.tex text eol=lf
+*.cff text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+.gitignore text eol=lf
+.gitattributes text eol=lf
+LICENSE text eol=lf
+
+# Binary artifacts -> never modify bytes
+*.sqlite binary
+*.db binary
+*.pdf binary
+*.gz binary
+*.tar.gz binary
+*.gguf binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.zip binary

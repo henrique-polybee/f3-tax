@@ -1,0 +1,351 @@
+{
+  "schema_version": "1.0.0-official-release",
+  "release_version": "v1.0.0",
+  "release_tag": "v1.0.0",
+  "release_branch": "main",
+  "release_date": "2026-12-03",
+  "baseline_reviewed_commit": "8ecb33a5325356854995bacdb2770a9a3bc4dec6",
+  "scientific_acceptance_branch": "review/major-revision",
+  "scientific_acceptance_commit": "0a100cdf94b25c762e20d5438c325b07c581eece",
+  "canonical_line_endings": "LF (enforced across Linux, macOS, and Windows via .gitattributes)",
+  "line_ending_portability_note": "During the original Windows audits (commits 8ecb33a and 0a100cd), text artifacts written by Python on Windows had CRLF (\\r\\n) bytes in the local working tree while Git stored canonical LF (\\n) blobs in the repository history. Release v1.0.0 standardizes all text checkouts to LF via .gitattributes so SHA-256 verification matches identically on clean clones across Linux, macOS, and Windows. All historical Windows CRLF SHA-256 digests are preserved verbatim under 'historical_windows_crlf_sha256' and verified via exact LF<->CRLF bijection without altering a single character of logical experimental content.",
+  "git_branch_at_generation": "review/major-revision",
+  "git_head_at_generation": "0a100cdf94b25c762e20d5438c325b07c581eece",
+  "environment": {
+    "platform": "Windows-11-10.0.26200-SP0",
+    "python_version": "3.14.0",
+    "sqlite_version": "3.50.4",
+    "lockfile": "requirements-lock.txt"
+  },
+  "immutable_model_artifact": {
+    "hf_repo_id": "Qwen/Qwen2.5-3B-Instruct-GGUF",
+    "hf_immutable_revision": "7dabda4d13d513e3e842b20f0d435c732f172cbe",
+    "gguf_filename": "qwen2.5-3b-instruct-q4_k_m.gguf",
+    "path": "models/qwen2.5-3b-instruct-q4_k_m.gguf",
+    "exists": true,
+    "line_endings": "binary",
+    "bytes": 2104932768,
+    "sha256": "626b4a6678b86442240e33df819e00132d3ba7dddfe1cdc4fbb18e0a9615c62d"
+  },
+  "preserved_original_8ecb33a_artifacts": [
+    {
+      "path": "results/ablation_predictions.jsonl",
+      "exists": true,
+      "line_endings": "LF",
+      "bytes": 1152224,
+      "sha256": "9ac5e61efa56712b3202ba219cd80ccfcc3e542ec92d218da09a10b16b758749",
+      "historical_windows_crlf_bytes": 1153424,
+      "historical_windows_crlf_sha256": "e84925008731430996f2eee1a8ee3211aa0d4e5434a7a5075ef96d64fd193186",
+      "crlf_to_lf_logical_equivalence_verified": true
+    },
+    {
+      "path": "results/ablation_metrics.csv",
+      "exists": true,
+      "line_endings": "LF",
+      "bytes": 818,
+      "sha256": "a394d1f6e79a4b5e4b6c98af1d0696db3086f2a38b91f7d862ccc68457f2104c",
+      "historical_windows_crlf_bytes": 823,
+      "historical_windows_crlf_sha256": "9df17d96422d32810cd7dd8b7bf2856ce4d3bc5ceb8febea5824aa765e0667d7",
+      "crlf_to_lf_logical_equivalence_verified": true
+    },
+    {
+      "path": "results/lxml_benchmark_results.json",
+      "exists": true,
+      "line_endings": "LF",
+      "bytes": 1677,
+      "sha256": "d8f80529fc91273608cff8b4bd94ea3a6e4abefdd9b0be51a5f680dc636cacd2",
+      "historical_windows_crlf_bytes": 1732,
+      "historical_windows_crlf_sha256": "0e16e233095135e8a8f3b73f2c3f66f732183d0d85b553eaf848e936c37ae1b6",
+      "crlf_to_lf_logical_equivalence_verified": true
+    },
+    {
+      "path": "data/benchmark_300_cases.json",
+      "exists": true,
+      "line_endings": "LF",
+      "bytes": 139146,
+      "sha256": "b8fae9867378119bf8d378e9854a7b16075db0b8dbb0589c71a88f913afd7b15",
+      "historical_windows_crlf_bytes": 143663,
+      "historical_windows_crlf_sha256": "ff2b9ec3aa2adf7a86e69c036a4ca42fe0fb0c8571d5f700550ffad0a1c9b0c7",
+      "crlf_to_lf_logical_equivalence_verified": true
+    },
+    {
+      "path": "data/tipi_official_v2026.sqlite",
+      "exists": true,
+      "line_endings": "binary",
+      "bytes": 77824,
+      "sha256": "4ab176683cac6e515401fdaff3b66a46b6b82094d6b914739c8116772c763abc"
+    },
+    {
+      "path": "paper/archive_8ecb33a/f3_tax_arxiv_manuscript.tex",
+      "exists": true,
+      "line_endings": "LF",
+      "bytes": 44452,
+      "sha256": "3056a91cd43ed5d2ddc6b3f88f3d02dfd66fbad6b4d94a8188137ca506cb8398"
+    }
+  ],
+  "historical_untracked_preprint_pdf_reference": {
+    "path": "paper/F3-Tax arXiv Preprint.pdf",
+    "tracked_in_git": false,
+    "bytes_recorded_at_audit": 648672,
+    "sha256_recorded_at_audit": "2a07c6c9ec87bfe3c35207a4f5eac36fb6a26763f7d73ca3e80fe7db08c0961f",
+    "note": "Local untracked pre-remediation PDF snapshot recorded at v2 audit; git-tracked original manuscript source is preserved in paper/archive_8ecb33a/f3_tax_arxiv_manuscript.tex."
+  },
+  "v2_remediation_artifacts": [
+    {
+      "path": "results/v2_reprocessed_predictions.jsonl",
+      "exists": true,
+      "line_endings": "LF",
+      "bytes": 1698973,
+      "sha256": "2b5faa6c432dfb369a86a72d72de45037b3f661db679b4c6f0cb5bf1146c1d07",
+      "historical_windows_crlf_bytes": 1700173,
+      "historical_windows_crlf_sha256": "7d0a4aee47093f6220fba45845eec8bab7d4ec2aaa5d334b3f5a78abd7fbcdb0",
+      "crlf_to_lf_logical_equivalence_verified": true
+    },
+    {
+      "path": "results/v2_reprocessed_metrics.json",
+      "exists": true,
+      "line_endings": "LF",
+      "bytes": 69027,
+      "sha256": "31aea0dacffab8ee959d52573303fc19981ae850a31181a2045c4506e4fc9a41",
+      "historical_windows_crlf_bytes": 71263,
+      "historical_windows_crlf_sha256": "d10601c0d34932b2b82e36aecec69ec6bab86e7a5b2225345dc9e97f26b6929c",
+      "crlf_to_lf_logical_equivalence_verified": true
+    },
+    {
+      "path": "results/v2_reprocessed_metrics.csv",
+      "exists": true,
+      "line_endings": "LF",
+      "bytes": 2250,
+      "sha256": "48515e00a45afed6429e8d45deccdf73aa71c23bcf65fe1a9ecf1143dbc5e7d6",
+      "historical_windows_crlf_bytes": 2259,
+      "historical_windows_crlf_sha256": "8150296f5b1c9237ebc3111899cf9a31535914620fa1fffaef1efb405f9836ce",
+      "crlf_to_lf_logical_equivalence_verified": true
+    },
+    {
+      "path": "results/v2_lexical_baseline_metrics.json",
+      "exists": true,
+      "line_endings": "LF",
+      "bytes": 7827,
+      "sha256": "08c3c73b291885e1b74bcffcb5c2de18ca408ebbec717dfef2b855f9dde35be2",
+      "historical_windows_crlf_bytes": 8069,
+      "historical_windows_crlf_sha256": "df435b422e02ff1c5ccd194fc5fb4f339c510f1063e1cae0bd4d32e8563c21d9",
+      "crlf_to_lf_logical_equivalence_verified": true
+    },
+    {
+      "path": "results/v2_lexical_baseline_predictions.jsonl",
+      "exists": true,
+      "line_endings": "LF",
+      "bytes": 159470,
+      "sha256": "11f0bec640655ae041a360c7da3ca534125f11acf4a948258c944f0f6fa471a3",
+      "historical_windows_crlf_bytes": 160070,
+      "historical_windows_crlf_sha256": "eb8b9e4a7537c30088cfaeb50b1d794b2648882a03e7f9144a0327fc359997cb",
+      "crlf_to_lf_logical_equivalence_verified": true
+    },
+    {
+      "path": "results/v2_gbnf_runtime_audit.json",
+      "exists": true,
+      "line_endings": "LF",
+      "bytes": 11134,
+      "sha256": "1ac7a061b04b453a2e99f6a1daa2f48199f0cc04122749d0cf60ec0213883992",
+      "historical_windows_crlf_bytes": 11321,
+      "historical_windows_crlf_sha256": "46190949c2e54d95cea0c05935b695626198e936f8278f98e46f15f2839f8b2c",
+      "crlf_to_lf_logical_equivalence_verified": true
+    },
+    {
+      "path": "results/v2_catalog_provenance_audit.json",
+      "exists": true,
+      "line_endings": "LF",
+      "bytes": 11352,
+      "sha256": "186e1be2566e1cdb4b3621efb72066bb5a99cd4b95e787897bcd5e2fdd6aad33",
+      "historical_windows_crlf_bytes": 11645,
+      "historical_windows_crlf_sha256": "63e1b8af5ffbe946546783250a3f9fdb68a79a07e08afd0e1f321c51ccee7805",
+      "crlf_to_lf_logical_equivalence_verified": true
+    },
+    {
+      "path": "results/v2_sensitivity_excluding_22.json",
+      "exists": true,
+      "line_endings": "LF",
+      "bytes": 56506,
+      "sha256": "07bc0b098e9b65c4912f60b1c39d82be505299ee4a67735060840ec1b22d57c7",
+      "historical_windows_crlf_bytes": 58502,
+      "historical_windows_crlf_sha256": "2e6b3ea1490eb1e99479382d2799f5c766af5bd881449d1bbfc4c01adab90948",
+      "crlf_to_lf_logical_equivalence_verified": true
+    },
+    {
+      "path": "results/v2_latency_memory_profile.json",
+      "exists": true,
+      "line_endings": "LF",
+      "bytes": 9820,
+      "sha256": "095f219808feed0aebe24f290bf7e8024e493f1e8563873cb67184c44ae3838f",
+      "historical_windows_crlf_bytes": 10180,
+      "historical_windows_crlf_sha256": "258dc423ed84fd8aefa44862fa2c8339a2fe54db472d1035b633445baf7f86e4",
+      "crlf_to_lf_logical_equivalence_verified": true
+    },
+    {
+      "path": "paper/f3_tax_arxiv_manuscript.tex",
+      "exists": true,
+      "line_endings": "LF",
+      "bytes": 72362,
+      "sha256": "7d921962a8151e65cc15f8ea431daf00ff0d20b48cca6cf706bc744146653269"
+    },
+    {
+      "path": "paper/f3_tax_arxiv_manuscript.pdf",
+      "exists": true,
+      "line_endings": "binary",
+      "bytes": 223118,
+      "sha256": "caea0229d0103ce23f59e37fc251d8a6731ca583adb201aff9c667e4224e501e"
+    },
+    {
+      "path": "paper/f3_tax_arxiv_rc.tar.gz",
+      "exists": true,
+      "line_endings": "binary",
+      "bytes": 26628,
+      "sha256": "1c2df082cf6611f31dcb275da5ccef5fd24e03c654a0767ba228f8b467a3aa42"
+    },
+    {
+      "path": "requirements-lock.txt",
+      "exists": true,
+      "line_endings": "LF",
+      "bytes": 639,
+      "sha256": "966bfe7d4cabf8d739b3cad49afc2ab943d2663d1f852e2cbfbbabb7bd31356f",
+      "historical_windows_crlf_bytes": 658,
+      "historical_windows_crlf_sha256": "43a0e5849d8c16b77e541eb45027612725d19f6806d628529e3567a0540424db",
+      "crlf_to_lf_logical_equivalence_verified": true
+    },
+    {
+      "path": "src/nfe_ingestion.py",
+      "exists": true,
+      "line_endings": "LF",
+      "bytes": 30381,
+      "sha256": "c9d65942d1dfd023c2725a34f7a3723124c03aa24fb8c197be796eda6644232c"
+    },
+    {
+      "path": "src/symbolic_engine.py",
+      "exists": true,
+      "line_endings": "LF",
+      "bytes": 71267,
+      "sha256": "a933775907afda7244e07c2c10803f425d4b801ac3d2b21f25add044680a93b5"
+    },
+    {
+      "path": "src/neuro_router.py",
+      "exists": true,
+      "line_endings": "LF",
+      "bytes": 51555,
+      "sha256": "9290432c924589585d421496546a81ed6d1f14592d04a42aefe9c8caad18551e"
+    },
+    {
+      "path": "tests/test_f3_tax.py",
+      "exists": true,
+      "line_endings": "LF",
+      "bytes": 31970,
+      "sha256": "9e1b6589a87d2a8bc6981637365d3896bfe6bf46be4eb0bca7ff6e29b378f7fc"
+    },
+    {
+      "path": "benchmarks/reprocess_and_evaluate_v2.py",
+      "exists": true,
+      "line_endings": "LF",
+      "bytes": 37020,
+      "sha256": "b2555b130b404d2842bfd331a0797314f77babc21b55a016f7a1354e61c9a721"
+    },
+    {
+      "path": "benchmarks/run_lexical_baseline.py",
+      "exists": true,
+      "line_endings": "LF",
+      "bytes": 15353,
+      "sha256": "fdfb6aebfd21af71d289b3dc2b7ac10ba674bdba8257926f4a24fc8900271f05"
+    },
+    {
+      "path": "benchmarks/audit_gbnf_runtime.py",
+      "exists": true,
+      "line_endings": "LF",
+      "bytes": 14469,
+      "sha256": "13cc83281203fa5cb9d6796ce3f10b1a1260a5d0b4745b11eed31bb4339d4a75"
+    },
+    {
+      "path": "benchmarks/audit_catalog_and_labels.py",
+      "exists": true,
+      "line_endings": "LF",
+      "bytes": 13859,
+      "sha256": "d95daee1232172bba0c68e635c5410a00fa9cda535dec521a703690cdc80d519"
+    },
+    {
+      "path": "benchmarks/run_sensitivity_analysis_v2.py",
+      "exists": true,
+      "line_endings": "LF",
+      "bytes": 16936,
+      "sha256": "c0d8926d25adf4a125309ab070ad335a25d4614e90a9ebc4afe86f79bacfa7d2"
+    },
+    {
+      "path": "benchmarks/profile_stages_and_rss.py",
+      "exists": true,
+      "line_endings": "LF",
+      "bytes": 21269,
+      "sha256": "47b0463333e24df519c5e4471e1a31403b4d595a8bbcc6a19238c2da518600b7"
+    },
+    {
+      "path": "benchmarks/build_manifest_and_arxiv_pkg.py",
+      "exists": true,
+      "line_endings": "LF",
+      "bytes": 12329,
+      "sha256": "1fd6b9a1f811d378f9695d17d07ffee7ee96079a658b397ebe989d558debc8ff"
+    },
+    {
+      "path": "docs/REMEDIATION_REPORT_V2.md",
+      "exists": true,
+      "line_endings": "LF",
+      "bytes": 17602,
+      "sha256": "d8a9687c595c2feaa83abdc40d307536550d6c65e840ec10ebba5f204b64bc4c"
+    },
+    {
+      "path": "LIMITATIONS.md",
+      "exists": true,
+      "line_endings": "LF",
+      "bytes": 7776,
+      "sha256": "626301bc177807dc62b09ef9ad97ffc003aea433c726cb5a0949aed937c68077"
+    },
+    {
+      "path": "REPRODUCIBILITY.md",
+      "exists": true,
+      "line_endings": "LF",
+      "bytes": 7996,
+      "sha256": "061d46a43dce9bda3ea7e4e9b2c5954c501ad54acbdd704e7a08504371672ab1"
+    },
+    {
+      "path": "README.md",
+      "exists": true,
+      "line_endings": "LF",
+      "bytes": 9707,
+      "sha256": "be2d4bc377d596c9458e9c86e9981415020d3ddb3d24f5335a143c715ca56685"
+    },
+    {
+      "path": "CITATION.cff",
+      "exists": true,
+      "line_endings": "LF",
+      "bytes": 1914,
+      "sha256": "9d477d3eabba9bdb8865005c0f12bc5922d325b0051992aa7e8924ce76f2b23a"
+    }
+  ],
+  "release_metadata_artifacts": [
+    {
+      "path": ".gitattributes",
+      "exists": true,
+      "line_endings": "LF",
+      "bytes": 620,
+      "sha256": "2a6175f171ae4ad169ba5ff92650ccddde5b1af6aa67f411699ed104885d2e31"
+    },
+    {
+      "path": "LICENSE",
+      "exists": true,
+      "line_endings": "LF",
+      "bytes": 1109,
+      "sha256": "cef141e517188c633db4ef79e09ce9a111ba33f487b209c2adbaf48986f6f6c5"
+    },
+    {
+      "path": "CHANGELOG.md",
+      "exists": true,
+      "line_endings": "LF",
+      "bytes": 4076,
+      "sha256": "75dec59338d1f8b32666ff0ac3b36d8b90b66b6db99102f3c6a24f230da2f22e"
+    }
+  ]
+}

@@ -1,0 +1,361 @@
+{
+  "schema_version": "2.0.0-remediation",
+  "hardware_environment": {
+    "platform": "Windows-11-10.0.26200-SP0",
+    "processor": "Intel64 Family 6 Model 140 Stepping 1, GenuineIntel",
+    "python_version": "3.14.0",
+    "cpu_physical_cores": 4,
+    "cpu_logical_threads": 8,
+    "system_ram_gb": 15.79
+  },
+  "top_k_alignment_note": "benchmarks/run_semantic_ablation.py invocou lookup_with_fts5_fallback(..., top_k=3), enquanto src/neuro_router.py:process_nfe_batch invoca top_k=5; contudo, src/symbolic_engine.py:build_rag_validation_prompt limita a injeção no prompt a candidates[:3]. Ambos os custos de recuperação (top_k=3 e top_k=5) são perfilados separadamente.",
+  "ingestion_25k_reconciled": {
+    "source_file": "results/lxml_benchmark_results.json",
+    "xml_files": 1000,
+    "total_items": 25000,
+    "elapsed_seconds": 20.9006,
+    "throughput_items_per_sec": 1196.14,
+    "mean_us_per_item": 836.02,
+    "python_heap_peak_kib": 636.9,
+    "native_rss_peak_mib": 67.246,
+    "python_heap_growth_ratio_20x": 1.0002,
+    "native_rss_growth_ratio_20x": 1.0018
+  },
+  "separated_symbolic_and_orchestration_stages": {
+    "exact_sqlite_lookup": {
+      "unit": "us",
+      "n": 3000,
+      "mean": 6.8,
+      "median": 6.9,
+      "p95": 7.1,
+      "min": 4.3,
+      "max": 33.2
+    },
+    "fts5_bm25_top3": {
+      "unit": "us",
+      "n": 3000,
+      "mean": 72.72,
+      "median": 71.5,
+      "p95": 108.2,
+      "min": 6.4,
+      "max": 186.1
+    },
+    "fts5_bm25_top5": {
+      "unit": "us",
+      "n": 3000,
+      "mean": 72.37,
+      "median": 71.1,
+      "p95": 109.5,
+      "min": 4.6,
+      "max": 161.5
+    },
+    "combined_rag_top3_benchmark": {
+      "unit": "us",
+      "n": 3000,
+      "mean": 92.95,
+      "median": 91.8,
+      "p95": 129.7,
+      "min": 20.1,
+      "max": 352.2
+    },
+    "combined_rag_top5_pipeline": {
+      "unit": "us",
+      "n": 3000,
+      "mean": 92.57,
+      "median": 90.65,
+      "p95": 130.21,
+      "min": 17.6,
+      "max": 849.6
+    },
+    "prompt_assembly": {
+      "unit": "us",
+      "n": 3000,
+      "mean": 1.52,
+      "median": 1.5,
+      "p95": 2.1,
+      "min": 0.9,
+      "max": 7.7
+    },
+    "postprocessing_and_guardrails": {
+      "unit": "us",
+      "n": 3000,
+      "mean": 17.56,
+      "median": 14.5,
+      "p95": 26.2,
+      "min": 11.6,
+      "max": 1526.9
+    },
+    "decimal_tax_simulation": {
+      "unit": "us",
+      "n": 3000,
+      "mean": 4.9,
+      "median": 2.1,
+      "p95": 2.2,
+      "min": 1.9,
+      "max": 8317.8
+    },
+    "db_record_assembly_and_json_serialization": {
+      "unit": "us",
+      "n": 3000,
+      "mean": 18.11,
+      "median": 16.9,
+      "p95": 18.4,
+      "min": 13.4,
+      "max": 4577.0
+    }
+  },
+  "recorded_ablation_latencies_1200_runs": {
+    "A": {
+      "rag_us": {
+        "unit": "us",
+        "n": 300,
+        "mean": 0.12,
+        "median": 0.0,
+        "p95": 1.0,
+        "min": 0.0,
+        "max": 2.0
+      },
+      "inference_ms": {
+        "unit": "ms",
+        "n": 300,
+        "mean": 6169.65,
+        "median": 6145.72,
+        "p95": 7285.21,
+        "min": 4507.02,
+        "max": 15181.14
+      },
+      "total_ms": {
+        "unit": "ms",
+        "n": 300,
+        "mean": 6169.65,
+        "median": 6145.72,
+        "p95": 7285.21,
+        "min": 4507.03,
+        "max": 15181.14
+      }
+    },
+    "B": {
+      "rag_us": {
+        "unit": "us",
+        "n": 300,
+        "mean": 321.38,
+        "median": 274.5,
+        "p95": 469.1,
+        "min": 82.0,
+        "max": 6962.0
+      },
+      "inference_ms": {
+        "unit": "ms",
+        "n": 300,
+        "mean": 7927.88,
+        "median": 7851.4,
+        "p95": 10363.65,
+        "min": 4722.3,
+        "max": 13480.64
+      },
+      "total_ms": {
+        "unit": "ms",
+        "n": 300,
+        "mean": 7928.2,
+        "median": 7851.8,
+        "p95": 10363.91,
+        "min": 4722.5,
+        "max": 13480.88
+      }
+    },
+    "C": {
+      "rag_us": {
+        "unit": "us",
+        "n": 300,
+        "mean": 0.02,
+        "median": 0.0,
+        "p95": 0.0,
+        "min": 0.0,
+        "max": 3.0
+      },
+      "inference_ms": {
+        "unit": "ms",
+        "n": 300,
+        "mean": 6789.32,
+        "median": 6797.69,
+        "p95": 8073.37,
+        "min": 4846.01,
+        "max": 9743.16
+      },
+      "total_ms": {
+        "unit": "ms",
+        "n": 300,
+        "mean": 6789.32,
+        "median": 6797.69,
+        "p95": 8073.37,
+        "min": 4846.01,
+        "max": 9743.16
+      }
+    },
+    "D": {
+      "rag_us": {
+        "unit": "us",
+        "n": 300,
+        "mean": 258.78,
+        "median": 253.5,
+        "p95": 346.05,
+        "min": 82.0,
+        "max": 458.0
+      },
+      "inference_ms": {
+        "unit": "ms",
+        "n": 300,
+        "mean": 9230.91,
+        "median": 9177.74,
+        "p95": 11803.91,
+        "min": 6197.96,
+        "max": 13770.22
+      },
+      "total_ms": {
+        "unit": "ms",
+        "n": 300,
+        "mean": 9231.16,
+        "median": 9178.03,
+        "p95": 11804.18,
+        "min": 6198.14,
+        "max": 13770.49
+      }
+    }
+  },
+  "reconciled_end_to_end_summary": {
+    "non_neural_total_median_us_top3": 962.82,
+    "non_neural_total_median_ms_top3": 0.9628,
+    "non_neural_total_median_us_top5": 961.67,
+    "non_neural_total_median_ms_top5": 0.9617,
+    "config_B_e2e_median_ms_approx": 7852.36,
+    "config_D_e2e_median_ms_approx": 9178.7,
+    "non_neural_share_of_e2e_config_B_pct": 0.0123,
+    "non_neural_share_of_e2e_config_D_pct": 0.0105
+  },
+  "full_neural_execution_rss_profile": {
+    "n_stratified_items": 10,
+    "model_load_seconds": 1.752,
+    "rss_before_model_load_mib": 98.05,
+    "rss_after_sqlite_open_mib": 98.11,
+    "rss_after_gguf_load_mib": 2740.23,
+    "rss_peak_sampled_mib": 3390.8,
+    "rss_peak_sampled_gb": 3.311,
+    "os_peak_working_set_mib": 3406.03,
+    "os_peak_working_set_gb": 3.326,
+    "rss_after_router_close_mib": 105.89,
+    "python_heap_peak_kib": 155475.82,
+    "python_heap_final_kib": 84.19,
+    "live_e2e_latency_ms": {
+      "unit": "ms",
+      "n": 10,
+      "mean": 11040.21,
+      "median": 11140.49,
+      "p95": 14501.88,
+      "min": 8076.41,
+      "max": 16187.5
+    },
+    "per_item_trace": [
+      {
+        "case_id": "F3T-001",
+        "category": "coherent",
+        "audit_status": "COHERENT",
+        "proposed_ncm": null,
+        "needs_human_review": false,
+        "legal_validation_status": "UNVALIDATED_PROPOSAL",
+        "e2e_latency_ms": 16187.5,
+        "rss_mib": 3362.86
+      },
+      {
+        "case_id": "F3T-031",
+        "category": "coherent",
+        "audit_status": "CORRECTED",
+        "proposed_ncm": "09012200",
+        "needs_human_review": false,
+        "legal_validation_status": "UNVALIDATED_PROPOSAL",
+        "e2e_latency_ms": 10727.95,
+        "rss_mib": 3373.77
+      },
+      {
+        "case_id": "F3T-101",
+        "category": "gross_error",
+        "audit_status": "CORRECTED",
+        "proposed_ncm": "22021000",
+        "needs_human_review": false,
+        "legal_validation_status": "UNVALIDATED_PROPOSAL",
+        "e2e_latency_ms": 11016.31,
+        "rss_mib": 3373.43
+      },
+      {
+        "case_id": "F3T-104",
+        "category": "gross_error",
+        "audit_status": "CORRECTED",
+        "proposed_ncm": "40111000",
+        "needs_human_review": false,
+        "legal_validation_status": "UNVALIDATED_PROPOSAL",
+        "e2e_latency_ms": 12278.69,
+        "rss_mib": 3379.64
+      },
+      {
+        "case_id": "F3T-161",
+        "category": "fine_error",
+        "audit_status": "CORRECTED",
+        "proposed_ncm": "84716052",
+        "needs_human_review": false,
+        "legal_validation_status": "UNVALIDATED_PROPOSAL",
+        "e2e_latency_ms": 12441.67,
+        "rss_mib": 3381.21
+      },
+      {
+        "case_id": "F3T-163",
+        "category": "fine_error",
+        "audit_status": "CORRECTED",
+        "proposed_ncm": "84716053",
+        "needs_human_review": false,
+        "legal_validation_status": "UNVALIDATED_PROPOSAL",
+        "e2e_latency_ms": 11264.67,
+        "rss_mib": 3383.25
+      },
+      {
+        "case_id": "F3T-241",
+        "category": "ambiguous",
+        "audit_status": "ABSTAINED_HUMAN_REVIEW",
+        "proposed_ncm": null,
+        "needs_human_review": true,
+        "legal_validation_status": "REQUIRES_HUMAN_ACCOUNTANT_REVIEW",
+        "e2e_latency_ms": 8140.57,
+        "rss_mib": 3380.65
+      },
+      {
+        "case_id": "F3T-246",
+        "category": "ambiguous",
+        "audit_status": "ABSTAINED_HUMAN_REVIEW",
+        "proposed_ncm": null,
+        "needs_human_review": true,
+        "legal_validation_status": "REQUIRES_HUMAN_ACCOUNTANT_REVIEW",
+        "e2e_latency_ms": 8206.82,
+        "rss_mib": 3386.93
+      },
+      {
+        "case_id": "F3T-281",
+        "category": "invalid_ncm",
+        "audit_status": "CORRECTED",
+        "proposed_ncm": "84713012",
+        "needs_human_review": false,
+        "legal_validation_status": "UNVALIDATED_PROPOSAL",
+        "e2e_latency_ms": 12061.51,
+        "rss_mib": 3388.55
+      },
+      {
+        "case_id": "F3T-282",
+        "category": "invalid_ncm",
+        "audit_status": "ABSTAINED_HUMAN_REVIEW",
+        "proposed_ncm": null,
+        "needs_human_review": true,
+        "legal_validation_status": "REQUIRES_HUMAN_ACCOUNTANT_REVIEW",
+        "e2e_latency_ms": 8076.41,
+        "rss_mib": 3390.8
+      }
+    ],
+    "constant_memory_scope_note": "A propriedade de memória limitada O(1) aplica-se exclusivamente à camada de ingestão XML em streaming (lxml.iterparse com poda DOM) nas condições avaliadas (50 a 1.000 XMLs sintéticos, 25 itens/NF-e, batch_size=64). Durante a execução neural completa, o RSS nativo do processo é dominado pelos pesos GGUF mapeados (use_mmap=True) e buffers do KV cache/runtime llama.cpp."
+  }
+}
