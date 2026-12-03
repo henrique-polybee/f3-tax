@@ -6,6 +6,7 @@ version: "1.0.0"
 date-released: "2026-12-03"
 license: MIT
 repository-code: "https://github.com/henrique-polybee/f3-tax"
+doi: "10.5281/zenodo.24798345"
 abstract: >-
   F3-Tax is a frugal, CPU-only neuro-symbolic architecture for auditing Brazilian
   Electronic Invoices (NF-e) on commodity 16 GB edge workstations as a complementary
