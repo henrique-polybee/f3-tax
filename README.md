@@ -3,6 +3,7 @@
 [![Release: v1.0.0](https://img.shields.io/badge/release-v1.0.0-brightgreen.svg)](https://github.com/henrique-polybee/f3-tax/releases/tag/v1.0.0)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Python 3.14](https://img.shields.io/badge/python-3.14-blue.svg)](https://www.python.org/)
+[![Zenodo DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24798344.svg)](https://doi.org/10.5281/zenodo.24798344)
 
 Official open-science repository (**Release `v1.0.0`**, 2026-12-03) for the preprint:  
 **"F3-Tax: A Frugal Neuro-Symbolic Architecture for Brazilian Fiscal Invoice Auditing on CPU-Only Edge Devices"**  
@@ -95,3 +96,9 @@ python benchmarks/profile_stages_and_rss.py
 ```
 
 See [REPRODUCIBILITY.md](REPRODUCIBILITY.md) for full reproduction commands from tag `v1.0.0`, canonical LF vs. historical CRLF hash verification, pinned model revision/SHA-256, and hardware caveats. See [CHANGELOG.md](CHANGELOG.md) for release history.
+
+## Cite the Software
+
+Cite the [Zenodo record for v1.0.0](https://zenodo.org/records/24798345) using the DOI for that version, [10.5281/zenodo.24798345](https://doi.org/10.5281/zenodo.24798345).
+
+Oliveira, H. (2026). *F3-Tax: A Frugal Neuro-Symbolic Architecture for Brazilian Fiscal Invoice Auditing on CPU-Only Edge Devices* (Version 1.0.0) [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.24798345
