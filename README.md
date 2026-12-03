@@ -1,9 +1,10 @@
 # F3-Tax: A Frugal Neuro-Symbolic Architecture for Brazilian Fiscal Invoice Auditing on CPU-Only Edge Devices
 
+[![Release: v1.0.0](https://img.shields.io/badge/release-v1.0.0-brightgreen.svg)](https://github.com/henrique-polybee/f3-tax/releases/tag/v1.0.0)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Python 3.14](https://img.shields.io/badge/python-3.14-blue.svg)](https://www.python.org/)
 
-Official open-science repository for the arXiv preprint:  
+Official open-science repository (**Release `v1.0.0`**, 2026-12-03) for the preprint:  
 **"F3-Tax: A Frugal Neuro-Symbolic Architecture for Brazilian Fiscal Invoice Auditing on CPU-Only Edge Devices"**  
 *(Polybee AI Research Laboratory)*
 
@@ -55,24 +56,29 @@ F3-Tax decouples semantic NCM auditing from catalog lookup and base-10 arithmeti
 │   ├── v2_catalog_provenance_audit.json # 81-NCM coverage & 22 flagged simplified/dubious labels
 │   ├── v2_sensitivity_excluding_22.json # Post-hoc sensitivity analysis (n=278, excluding 22 flagged cases)
 │   ├── v2_latency_memory_profile.json   # Separated stage timings & live 10-item neural process RSS
-│   └── hashes_manifest.json         # Cryptographic SHA-256 manifest of original & v2 artifacts
+│   └── hashes_manifest.json         # Canonical LF SHA-256 manifest (+ preserved historical CRLF hashes)
 ├── tests/
-│   └── test_f3_tax.py               # Automated unit, guardrail, error-state & reproducibility-gate tests
+│   └── test_f3_tax.py               # Automated unit, guardrail, error-state & cross-platform hash tests
 ├── paper/
 │   ├── archive_8ecb33a/             # Preserved original .tex snapshot (commit 8ecb33a)
-│   ├── f3_tax_arxiv_manuscript.tex  # Revised arXiv release-candidate LaTeX manuscript
-│   ├── f3_tax_arxiv_manuscript.pdf  # Compiled & visually inspected 10-page release-candidate PDF
+│   ├── f3_tax_arxiv_manuscript.tex  # Official v1.0.0 self-contained LaTeX manuscript
+│   ├── f3_tax_arxiv_manuscript.pdf  # Compiled & visually verified 10-page v1.0.0 preprint PDF
 │   └── f3_tax_arxiv_rc.tar.gz       # Self-contained arXiv source package (main.tex + README_ARXIV.txt)
+├── .gitattributes                   # Canonical LF enforcement for cross-platform SHA-256 portability
 ├── requirements-lock.txt            # Exact pinned dependency versions
-├── LICENSE / CITATION.cff / LIMITATIONS.md / REPRODUCIBILITY.md
+├── LICENSE / CITATION.cff / CHANGELOG.md / LIMITATIONS.md / REPRODUCIBILITY.md
 ```
 
 ## Quick Start
 
 ```bash
+git clone https://github.com/henrique-polybee/f3-tax.git
+cd f3-tax
+git checkout v1.0.0
+
 pip install -r requirements-lock.txt
 
-# 1. Run all automated invariant, guardrail, error-state & reproducibility-gate tests
+# 1. Run all automated invariant, guardrail, error-state & cross-platform hash portability tests
 python -m pytest -v tests/
 
 # 2. Deterministically reprocess the preserved 1,200 records & compute CIs / paired tests
@@ -88,4 +94,4 @@ python benchmarks/audit_gbnf_runtime.py
 python benchmarks/profile_stages_and_rss.py
 ```
 
-See [REPRODUCIBILITY.md](REPRODUCIBILITY.md) for full reproduction commands, pinned model revision/SHA-256, and hardware caveats.
+See [REPRODUCIBILITY.md](REPRODUCIBILITY.md) for full reproduction commands from tag `v1.0.0`, canonical LF vs. historical CRLF hash verification, pinned model revision/SHA-256, and hardware caveats. See [CHANGELOG.md](CHANGELOG.md) for release history.

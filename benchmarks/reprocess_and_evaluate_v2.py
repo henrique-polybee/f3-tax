@@ -41,7 +41,9 @@ V2_PREDICTIONS_PATH = REPO_ROOT / "results" / "v2_reprocessed_predictions.jsonl"
 V2_METRICS_JSON_PATH = REPO_ROOT / "results" / "v2_reprocessed_metrics.json"
 V2_METRICS_CSV_PATH = REPO_ROOT / "results" / "v2_reprocessed_metrics.csv"
 
-EXPECTED_ORIGINAL_SHA256 = "e84925008731430996f2eee1a8ee3211aa0d4e5434a7a5075ef96d64fd193186"
+EXPECTED_ORIGINAL_SHA256_LF = "9ac5e61efa56712b3202ba219cd80ccfcc3e542ec92d218da09a10b16b758749"
+EXPECTED_ORIGINAL_SHA256_CRLF_HISTORICAL = "e84925008731430996f2eee1a8ee3211aa0d4e5434a7a5075ef96d64fd193186"
+EXPECTED_ORIGINAL_SHA256 = EXPECTED_ORIGINAL_SHA256_CRLF_HISTORICAL
 CONFIG_ORDER = ("A", "B", "C", "D")
 CONFIG_NAMES = {
     "A": "Qwen baseline (no RAG, no GBNF)",
@@ -610,10 +612,16 @@ def compute_paired_comparisons(
 
 
 def main() -> None:
-    # 1) Verifica integridade absoluta do arquivo original
-    actual_sha = hashlib.sha256(ORIGINAL_PREDICTIONS_PATH.read_bytes()).hexdigest()
-    assert actual_sha == EXPECTED_ORIGINAL_SHA256, (
-        f"Integridade violada em {ORIGINAL_PREDICTIONS_PATH}: {actual_sha} != {EXPECTED_ORIGINAL_SHA256}"
+    # 1) Verifica integridade absoluta do arquivo original (LF canônico Git e equivalência CRLF histórica)
+    raw_bytes = ORIGINAL_PREDICTIONS_PATH.read_bytes()
+    actual_sha = hashlib.sha256(raw_bytes).hexdigest()
+    lf_sha = hashlib.sha256(raw_bytes.replace(b"\r\n", b"\n")).hexdigest()
+    assert lf_sha == EXPECTED_ORIGINAL_SHA256_LF and actual_sha in {
+        EXPECTED_ORIGINAL_SHA256_LF,
+        EXPECTED_ORIGINAL_SHA256_CRLF_HISTORICAL,
+    }, (
+        f"Integridade violada em {ORIGINAL_PREDICTIONS_PATH}: "
+        f"actual={actual_sha}, lf={lf_sha} != {EXPECTED_ORIGINAL_SHA256_LF}"
     )
 
     dataset = json.loads(DATASET_PATH.read_text(encoding="utf-8"))
@@ -663,7 +671,7 @@ def main() -> None:
         by_cfg_orig[rec["config_id"]][rec["case_id"]] = rec
         by_cfg_v2[rec["config_id"]][rec["case_id"]] = v2_rec
 
-    with V2_PREDICTIONS_PATH.open("w", encoding="utf-8") as fh:
+    with V2_PREDICTIONS_PATH.open("w", encoding="utf-8", newline="\n") as fh:
         for r in v2_records:
             fh.write(json.dumps(r, ensure_ascii=False) + "\n")
 
@@ -713,7 +721,9 @@ def main() -> None:
         },
     }
 
-    V2_METRICS_JSON_PATH.write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
+    V2_METRICS_JSON_PATH.write_text(
+        json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8", newline="\n"
+    )
 
     # 4) CSV compacto versionado com ambas visões (original_8ecb33a e v2_reprocessed_guarded)
     csv_rows: list[dict[str, Any]] = []
@@ -762,7 +772,7 @@ def main() -> None:
             )
 
     with V2_METRICS_CSV_PATH.open("w", encoding="utf-8", newline="") as fh:
-        writer = csv.DictWriter(fh, fieldnames=list(csv_rows[0].keys()))
+        writer = csv.DictWriter(fh, fieldnames=list(csv_rows[0].keys()), lineterminator="\n")
         writer.writeheader()
         writer.writerows(csv_rows)
 

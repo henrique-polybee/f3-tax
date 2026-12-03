@@ -533,18 +533,40 @@ def test_nfe_ingestion_dual_memory_measurement() -> None:
 
 
 def test_original_8ecb33a_artifacts_preserved_intact() -> None:
-    """Garante que os artefatos originais do commit 8ecb33a não foram sobrescritos."""
-    expected_hashes = {
-        "results/ablation_predictions.jsonl": "e84925008731430996f2eee1a8ee3211aa0d4e5434a7a5075ef96d64fd193186",
-        "results/ablation_metrics.csv": "9df17d96422d32810cd7dd8b7bf2856ce4d3bc5ceb8febea5824aa765e0667d7",
-        "results/lxml_benchmark_results.json": "0e16e233095135e8a8f3b73f2c3f66f732183d0d85b553eaf848e936c37ae1b6",
-        "data/benchmark_300_cases.json": "ff2b9ec3aa2adf7a86e69c036a4ca42fe0fb0c8571d5f700550ffad0a1c9b0c7",
-        "data/tipi_official_v2026.sqlite": "4ab176683cac6e515401fdaff3b66a46b6b82094d6b914739c8116772c763abc",
+    """Garante integridade dos artefatos originais do commit 8ecb33a (LF canônico + equivalência CRLF histórica)."""
+    expected_artifacts = {
+        "results/ablation_predictions.jsonl": (
+            "9ac5e61efa56712b3202ba219cd80ccfcc3e542ec92d218da09a10b16b758749",  # canonical Git LF
+            "e84925008731430996f2eee1a8ee3211aa0d4e5434a7a5075ef96d64fd193186",  # historical Windows CRLF
+        ),
+        "results/ablation_metrics.csv": (
+            "a394d1f6e79a4b5e4b6c98af1d0696db3086f2a38b91f7d862ccc68457f2104c",
+            "9df17d96422d32810cd7dd8b7bf2856ce4d3bc5ceb8febea5824aa765e0667d7",
+        ),
+        "results/lxml_benchmark_results.json": (
+            "d8f80529fc91273608cff8b4bd94ea3a6e4abefdd9b0be51a5f680dc636cacd2",
+            "0e16e233095135e8a8f3b73f2c3f66f732183d0d85b553eaf848e936c37ae1b6",
+        ),
+        "data/benchmark_300_cases.json": (
+            "b8fae9867378119bf8d378e9854a7b16075db0b8dbb0589c71a88f913afd7b15",
+            "ff2b9ec3aa2adf7a86e69c036a4ca42fe0fb0c8571d5f700550ffad0a1c9b0c7",
+        ),
+        "data/tipi_official_v2026.sqlite": (
+            "4ab176683cac6e515401fdaff3b66a46b6b82094d6b914739c8116772c763abc",
+            None,  # binary artifact
+        ),
     }
-    for rel, expected_sha in expected_hashes.items():
+    for rel, (expected_lf_sha, expected_hist_crlf_sha) in expected_artifacts.items():
         path = REPO_ROOT / rel
-        actual_sha = hashlib.sha256(path.read_bytes()).hexdigest()
-        assert actual_sha == expected_sha, f"Artefato original alterado: {rel}"
+        raw = path.read_bytes()
+        actual_sha = hashlib.sha256(raw).hexdigest()
+        assert actual_sha == expected_lf_sha, f"Artefato original alterado (LF canônico): {rel}"
+        if expected_hist_crlf_sha is not None:
+            assert b"\r\n" not in raw, f"CRLF inesperado em artefato textual padronizado: {rel}"
+            crlf_roundtrip_sha = hashlib.sha256(raw.replace(b"\n", b"\r\n")).hexdigest()
+            assert crlf_roundtrip_sha == expected_hist_crlf_sha, (
+                f"Equivalência lógica LF<->CRLF histórica violada em {rel}"
+            )
 
 
 def test_post_hoc_sensitivity_artifact_integrity() -> None:
@@ -601,14 +623,22 @@ def test_hashes_manifest_lockfile_and_gguf_integrity() -> None:
                 h.update(chunk)
         assert h.hexdigest() == expected_gguf_sha
 
-    # 2. Valida SHA-256 de todos os artefatos preservados e v2 listados no manifesto
-    for group in ("preserved_original_8ecb33a_artifacts", "v2_remediation_artifacts"):
+    # 2. Valida SHA-256 de todos os artefatos preservados, v2 e metadados de release listados no manifesto
+    for group in (
+        "preserved_original_8ecb33a_artifacts",
+        "v2_remediation_artifacts",
+        "release_metadata_artifacts",
+    ):
         for entry in manifest[group]:
             assert entry["exists"] is True, f"Artefato ausente no manifesto: {entry['path']}"
             p = REPO_ROOT / entry["path"]
             assert p.is_file(), f"Arquivo não encontrado no disco: {entry['path']}"
-            actual_sha = hashlib.sha256(p.read_bytes()).hexdigest()
+            raw = p.read_bytes()
+            actual_sha = hashlib.sha256(raw).hexdigest()
             assert actual_sha == entry["sha256"], f"Divergência SHA-256 em {entry['path']}"
+            assert len(raw) == entry["bytes"], f"Divergência de tamanho em {entry['path']}"
+            if entry.get("line_endings") == "LF":
+                assert b"\r\n" not in raw, f"CRLF detectado em arquivo LF no manifesto: {entry['path']}"
 
     # 3. Valida lockfile pinado frente às dependências core instaladas
     lock_path = REPO_ROOT / "requirements-lock.txt"
@@ -627,3 +657,98 @@ def test_hashes_manifest_lockfile_and_gguf_integrity() -> None:
         assert installed_ver == pinned[core_pkg], (
             f"Versão divergente para {core_pkg}: instalado={installed_ver}, lock={pinned[core_pkg]}"
         )
+
+
+def test_gitattributes_and_cross_platform_hash_portability() -> None:
+    """Valida .gitattributes, ausência de CRLF nos arquivos textuais e bijeção LF<->CRLF histórica."""
+    gitattributes = REPO_ROOT / ".gitattributes"
+    assert gitattributes.is_file(), ".gitattributes deve existir na raiz do repositório"
+    ga_bytes = gitattributes.read_bytes()
+    assert b"\r\n" not in ga_bytes, ".gitattributes deve usar LF"
+    ga_text = ga_bytes.decode("utf-8")
+    assert "* text=auto eol=lf" in ga_text
+    for binary_pattern in ("*.sqlite binary", "*.pdf binary", "*.gz binary", "*.gguf binary"):
+        assert binary_pattern in ga_text, f"Regra binária ausente em .gitattributes: {binary_pattern}"
+
+    manifest_path = REPO_ROOT / "results" / "hashes_manifest.json"
+    assert b"\r\n" not in manifest_path.read_bytes(), "results/hashes_manifest.json deve usar LF"
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    assert manifest["release_version"] == "v1.0.0"
+    assert manifest["scientific_acceptance_commit"] == "0a100cdf94b25c762e20d5438c325b07c581eece"
+
+    # Valida que todos os hashes históricos Windows CRLF preservados são reproduzidos via LF -> CRLF
+    checked_historical = 0
+    for group in ("preserved_original_8ecb33a_artifacts", "v2_remediation_artifacts"):
+        for entry in manifest[group]:
+            if "historical_windows_crlf_sha256" in entry:
+                p = REPO_ROOT / entry["path"]
+                lf_bytes = p.read_bytes()
+                assert b"\r\n" not in lf_bytes, f"Arquivo deveria estar em LF: {entry['path']}"
+                crlf_bytes = lf_bytes.replace(b"\n", b"\r\n")
+                assert len(crlf_bytes) == entry["historical_windows_crlf_bytes"]
+                assert hashlib.sha256(crlf_bytes).hexdigest() == entry["historical_windows_crlf_sha256"]
+                assert entry.get("crlf_to_lf_logical_equivalence_verified") is True
+                checked_historical += 1
+    assert checked_historical >= 14, f"Esperava >=14 registros históricos CRLF preservados, obtido {checked_historical}"
+
+
+def test_arxiv_package_pdf_and_release_metadata_correspondence() -> None:
+    """Confirma correspondência entre PDF, fonte LaTeX, pacote arXiv, manifesto e metadados v1.0.0."""
+    import tarfile
+    from pypdf import PdfReader
+
+    manifest = json.loads((REPO_ROOT / "results" / "hashes_manifest.json").read_text(encoding="utf-8"))
+    by_path = {
+        e["path"]: e
+        for grp in (
+            "preserved_original_8ecb33a_artifacts",
+            "v2_remediation_artifacts",
+            "release_metadata_artifacts",
+        )
+        for e in manifest[grp]
+    }
+
+    tex_path = REPO_ROOT / "paper" / "f3_tax_arxiv_manuscript.tex"
+    pdf_path = REPO_ROOT / "paper" / "f3_tax_arxiv_manuscript.pdf"
+    tar_path = REPO_ROOT / "paper" / "f3_tax_arxiv_rc.tar.gz"
+    rc_main_tex = REPO_ROOT / "paper" / "arxiv_release_candidate" / "main.tex"
+    rc_readme = REPO_ROOT / "paper" / "arxiv_release_candidate" / "README_ARXIV.txt"
+
+    tex_bytes = tex_path.read_bytes()
+    assert b"\r\n" not in tex_bytes
+    assert rc_main_tex.read_bytes() == tex_bytes, "arxiv_release_candidate/main.tex diverge do manuscrito"
+    assert b"\r\n" not in rc_readme.read_bytes()
+
+    with tarfile.open(tar_path, "r:gz") as tar:
+        names = tar.getnames()
+        assert set(names) == {"main.tex", "README_ARXIV.txt"}
+        tar_tex = tar.extractfile("main.tex").read()
+        tar_readme = tar.extractfile("README_ARXIV.txt").read()
+        assert tar_tex == tex_bytes, "main.tex dentro do tarball diverge do manuscrito"
+        assert tar_readme == rc_readme.read_bytes()
+
+    # Verifica PDF válido e coerente com o texto do manuscrito v1.0.0
+    reader = PdfReader(str(pdf_path))
+    assert len(reader.pages) == 10, f"Esperado PDF de 10 páginas, obtido {len(reader.pages)}"
+    full_pdf_text = "\n".join(page.extract_text() or "" for page in reader.pages)
+    assert "on the order of 0.01%" in full_pdf_text
+    assert "git checkout v1.0.0" in full_pdf_text
+    assert "December 3, 2026" in full_pdf_text
+    assert "10.5281/zenodo.XXXX" not in full_pdf_text
+
+    # Verifica hashes no manifesto
+    for rel in (
+        "paper/f3_tax_arxiv_manuscript.tex",
+        "paper/f3_tax_arxiv_manuscript.pdf",
+        "paper/f3_tax_arxiv_rc.tar.gz",
+    ):
+        assert hashlib.sha256((REPO_ROOT / rel).read_bytes()).hexdigest() == by_path[rel]["sha256"]
+
+    # Verifica metadados de publicação v1.0.0 sem DOI ou arXiv fictício
+    cff_text = (REPO_ROOT / "CITATION.cff").read_text(encoding="utf-8")
+    assert 'version: "1.0.0"' in cff_text
+    assert 'date-released: "2026-12-03"' in cff_text
+    assert "license: MIT" in cff_text
+    assert "XXXX" not in cff_text
+    assert (REPO_ROOT / "LICENSE").read_text(encoding="utf-8").startswith("MIT License")
+    assert "## [1.0.0] - 2026-12-03" in (REPO_ROOT / "CHANGELOG.md").read_text(encoding="utf-8")

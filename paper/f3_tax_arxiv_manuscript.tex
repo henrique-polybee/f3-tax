@@ -72,7 +72,7 @@
   \footnotesize\textbf{Open-Source Code \& Reproducibility Repository:} \url{https://github.com/henrique-polybee/f3-tax}
 }
 
-\date{December 2026}
+\date{December 3, 2026}
 
 \begin{document}
 
@@ -230,7 +230,7 @@ Direct SQLite inspection confirms \textbf{81 active NCM codes across 21 chapters
 
 \subsection{Ablation, Reprocessing, Lexical Baseline, and Statistical Protocol}
 
-We evaluate four ablation configurations over the 300 cases ($1{,}200$ inferences): (\textbf{A})~Qwen baseline (no RAG, no GBNF); (\textbf{B})~Qwen + SQLite/FTS5 RAG (no GBNF); (\textbf{C})~Qwen + GBNF (no RAG); and (\textbf{D})~F3-Tax Full (Qwen + RAG + GBNF). Crucially, we preserve all 1,200 original records from commit \texttt{8ecb33a} (\texttt{results/ablation\_predictions.jsonl}, SHA-256 \texttt{e8492500...193186}) untouched and report \textit{both} the original \texttt{8ecb33a} outcomes and the versioned \textbf{deterministic v2 reprocessing} (\texttt{results/v2\_reprocessed\_metrics.json}) applying the hardened guardrails to the exact same 1,200 raw model strings without modifying prompts, retrieval, or weights. We further evaluate an independent non-neural SQLite FTS5/BM25 baseline in two variants: \textbf{raw FTS5/BM25} (without manual ERP expansion) and \textbf{ERP-expanded FTS5/BM25}.
+We evaluate four ablation configurations over the 300 cases ($1{,}200$ inferences): (\textbf{A})~Qwen baseline (no RAG, no GBNF); (\textbf{B})~Qwen + SQLite/FTS5 RAG (no GBNF); (\textbf{C})~Qwen + GBNF (no RAG); and (\textbf{D})~F3-Tax Full (Qwen + RAG + GBNF). Crucially, we preserve all 1,200 original records from commit \texttt{8ecb33a} (\texttt{results/ablation\_predictions.jsonl}, canonical LF SHA-256 \texttt{9ac5e61e...b758749}; historical Windows CRLF \texttt{e8492500...193186}) untouched and report \textit{both} the original \texttt{8ecb33a} outcomes and the versioned \textbf{deterministic v2 reprocessing} (\texttt{results/v2\_reprocessed\_metrics.json}) applying the hardened guardrails to the exact same 1,200 raw model strings without modifying prompts, retrieval, or weights. We further evaluate an independent non-neural SQLite FTS5/BM25 baseline in two variants: \textbf{raw FTS5/BM25} (without manual ERP expansion) and \textbf{ERP-expanded FTS5/BM25}.
 
 \paragraph{Dependence-Aware Statistical Inference.}
 Because product variants share underlying NCM families across strata (300 cases span \textbf{79 unique NCM clusters}, up to 9 cases/cluster; the 160 error cases span 77 clusters), naive i.i.d.\ binomial intervals underestimate uncertainty. We therefore prioritize \textbf{95\% cluster-bootstrap confidence intervals} ($B=10{,}000$, seed \texttt{2026}, resampled over NCM clusters) as our primary uncertainty estimates throughout the manuscript (retaining Wilson 95\% intervals solely as a secondary i.i.d.\ reference in JSON artifacts). Paired binary comparisons use exact two-sided McNemar tests paired with cluster-bootstrap 95\% CIs on paired differences $\Delta$; paired latencies use two-sided Wilcoxon signed-rank tests. Note also a minor retrieval parameter discrepancy documented for full transparency: \texttt{run\_semantic\_ablation.py} invoked \texttt{top\_k=3} whereas \texttt{process\_nfe\_batch} invokes \texttt{top\_k=5}; however, \texttt{build\_rag\_validation\_prompt} always slices \texttt{candidates[:3]}, and both \texttt{top\_k=3} and \texttt{top\_k=5} retrieval latencies are profiled separately below.
@@ -299,7 +299,7 @@ An earlier manuscript version reported an isolated $3.86\,\mu\text{s}$ microbenc
   }
 \end{table*}
 
-Two insights emerge from Table~\ref{tab:latency_breakdown}: (i)~warm isolated FTS5/BM25 retrieval takes $\approx 71.5\,\mu\text{s}$ median (virtually identical for \texttt{top\_k=3} and \texttt{top\_k=5}), whereas in-situ RAG retrieval logged during full Config~D execution shows a higher directly measured median of \textbf{253.5\,$\mu$s} (mean $258.8\,\mu\text{s}$, p95 $346.1\,\mu\text{s}$) due to CPU cache eviction across multi-second LLM calls; and (ii)~combining the Stage~1 mean ingestion cost ($836.02\,\mu\text{s}$) with the sum of per-stage deterministic medians (RAG + prompt + guardrails + \texttt{Decimal} + serialization) yields an \textit{aggregated stage-sum estimate} of $962.8\,\mu\text{s}$ (warm RAG) to $1{,}124.5\,\mu\text{s}$ (in-situ Config~D RAG), corresponding to \textbf{$\approx 0.0123\%$} of the reconciled end-to-end latency in both configurations (Config~B: $962.8\,\mu\text{s} / 7.8514\,\text{s} \approx 0.0123\%$; Config~D: $1{,}124.5\,\mu\text{s} / 9.1777\,\text{s} \approx 0.0123\%$; stage-sum estimates, not simultaneously measured medians of sums), confirming extreme neural dominance without relying on an understated $3.86\,\mu\text{s}$ microbenchmark.
+Two insights emerge from Table~\ref{tab:latency_breakdown}: (i)~directly measured warm isolated FTS5/BM25 retrieval takes $\approx 71.5\,\mu\text{s}$ median (combined warm RAG $91.8\,\mu\text{s}$), whereas in-situ RAG interleaved with LLM calls exhibits higher directly measured medians of $274.5\,\mu\text{s}$ (Config~B) and \textbf{253.5\,$\mu$s} (Config~D; mean $258.8\,\mu\text{s}$, p95 $346.1\,\mu\text{s}$) due to cache eviction; and (ii)~summing Stage~1 mean ingestion ($836.02\,\mu\text{s}$) with directly measured deterministic stage medians yields an \textit{aggregated stage-sum estimate} of $962.8\,\mu\text{s}$ (warm) to $1{,}124.5$--$1{,}145.5\,\mu\text{s}$ (in-situ D/B), an overhead estimate \textbf{on the order of 0.01\%} of reconciled end-to-end latency ($\approx 0.010\%$--$0.015\%$; stage-sum estimates, distinct from simultaneously measured latencies), confirming neural dominance without relying on the understated $3.86\,\mu\text{s}$ microbenchmark.
 
 \subsection{300-Case Semantic Audit: Decision Matrices, Separated Metrics, and Reprocessing}
 
@@ -474,12 +474,12 @@ All code (\texttt{src/}), automated tests (\texttt{tests/}), preserved original 
 \section{Reproducibility and Open Science}
 \label{sec:reproducibility}
 
-All deterministic reprocessing, lexical baselines, unit tests, and hash verifications reproduce bit-for-bit on Python~3.14 using the pinned lockfile (\texttt{requirements-lock.txt}) and cryptographic manifest (\texttt{results/hashes\_manifest.json}). For live neural re-execution (\texttt{Qwen2.5-3B-Instruct-Q4\_K\_M.gguf}, revision \texttt{7dabda4d13d513e3e842b20f0d435c732f172cbe}, SHA-256 \texttt{626b4a66...a9615c62d}), greedy decoding ($T=0.0$, \texttt{seed=42}) is deterministic on identical hardware/binaries, though minor token-level drift may occur across distinct CPU ISAs (AVX2/AVX-512/NEON) or BLAS builds; we therefore avoid universal cross-hardware determinism claims.
+All deterministic reprocessing, lexical baselines, unit tests, and cross-platform SHA-256 checks (canonical LF via \texttt{.gitattributes}) reproduce bit-for-bit from tag \texttt{v1.0.0} on Python~3.14 using \texttt{requirements-lock.txt} and \texttt{results/hashes\_manifest.json}. For live neural re-execution (\texttt{Qwen2.5-3B-Instruct-Q4\_K\_M.gguf}, revision \texttt{7dabda4d13d513e3e842b20f0d435c732f172cbe}, SHA-256 \texttt{626b4a66...a9615c62d}), greedy decoding ($T=0.0$, \texttt{seed=42}) is deterministic on identical hardware/binaries, though minor token-level drift may occur across distinct CPU ISAs (AVX2/AVX-512/NEON) or BLAS builds; we therefore avoid universal cross-hardware determinism claims.
 
 \begin{lstlisting}[style=bashstyle]
-# 1. Clone repo & install pinned CPU dependencies
+# 1. Clone repo at immutable release tag v1.0.0 & install deps
 git clone https://github.com/henrique-polybee/f3-tax.git
-cd f3-tax && git checkout review/major-revision
+cd f3-tax && git checkout v1.0.0
 pip install lxml==6.2.1 pydantic==2.12.4 psutil==7.2.2 \
   huggingface_hub==1.11.0 numpy==2.3.5 pytest==9.0.1 \
   pypdf==6.4.1

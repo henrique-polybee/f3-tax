@@ -2,8 +2,8 @@ cff-version: 1.2.0
 title: "F3-Tax: A Frugal Neuro-Symbolic Architecture for Brazilian Fiscal Invoice Auditing on CPU-Only Edge Devices"
 message: "If you use this software, benchmark dataset, or methodology in academic or industrial research, please cite it using the metadata below."
 type: software
-version: "2.1.0-arxiv-rc"
-date-released: "2026-11-30"
+version: "1.0.0"
+date-released: "2026-12-03"
 license: MIT
 repository-code: "https://github.com/henrique-polybee/f3-tax"
 abstract: >-

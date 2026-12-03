@@ -1,9 +1,12 @@
-# Reproducibility Guide — F3-Tax (arXiv Release Candidate)
+# Reproducibility Guide — F3-Tax (Official Release v1.0.0)
 
-This document specifies the exact software dependencies, immutable model revision and
-SHA-256 digest, cryptographic artifact manifest, runtime configuration, and commands
-required to reproduce every empirical table and audit claim in
-`paper/f3_tax_arxiv_manuscript.tex`.
+This document specifies the exact software dependencies, immutable release tag (`v1.0.0`,
+released `2026-12-03`), immutable model revision and SHA-256 digest, cross-platform
+cryptographic artifact manifest, runtime configuration, and commands required to reproduce
+every empirical table and audit claim in `paper/f3_tax_arxiv_manuscript.tex`.
+Scientific acceptance was granted on commit `0a100cdf94b25c762e20d5438c325b07c581eece`
+(branch `review/major-revision`, merged into `main` and tagged `v1.0.0` with `.gitattributes`
+canonical LF hash portability and release metadata).
 
 ## 1. Experimental Hardware & Software Environment
 
@@ -51,7 +54,7 @@ CPU-only workstation:
 ```bash
 git clone https://github.com/henrique-polybee/f3-tax.git
 cd f3-tax
-git checkout review/major-revision
+git checkout v1.0.0
 
 # Install exact pinned CPU dependencies
 pip install lxml==6.2.1 pydantic==2.12.4 psutil==7.2.2 huggingface_hub==1.11.0 numpy==2.3.5 pytest==9.0.1 pypdf==6.4.1
@@ -59,6 +62,10 @@ pip install llama-cpp-python==0.3.38 \
   --only-binary=llama-cpp-python \
   --extra-index-url https://abetlen.github.io/llama-cpp-python/whl/cpu
 ```
+
+*(For historical provenance, the pre-release scientific audit branch `review/major-revision`
+and approved scientific commit `0a100cdf94b25c762e20d5438c325b07c581eece` remain preserved
+in Git history; all external reproduction should check out the immutable tag `v1.0.0`.)*
 
 ## 4. Exact Reproduction Commands
 
@@ -74,8 +81,10 @@ python -m pytest -v tests/
 ### Step 4.2: Reproduce v2 Deterministic Reprocessing, Decision Matrices, CIs & Paired Tests
 
 Deterministically reprocesses the preserved 1,200 raw model outputs in
-`results/ablation_predictions.jsonl` (SHA-256 `e84925008731430996f2eee1a8ee3211aa0d4e5434a7a5075ef96d64fd193186`)
-without modifying prompts, retrieval, or weights:
+`results/ablation_predictions.jsonl` (canonical Git LF SHA-256
+`9ac5e61efa56712b3202ba219cd80ccfcc3e542ec92d218da09a10b16b758749`; preserved historical
+Windows CRLF SHA-256 `e84925008731430996f2eee1a8ee3211aa0d4e5434a7a5075ef96d64fd193186`,
+100% logically identical under `\r\n -> \n`) without modifying prompts, retrieval, or weights:
 
 ```bash
 python benchmarks/reprocess_and_evaluate_v2.py
@@ -131,10 +140,20 @@ python src/nfe_ingestion.py
 python benchmarks/run_semantic_ablation.py --no-resume
 ```
 
-## 5. Artifact Hash Manifest & Determinism Caveat
+## 5. Artifact Hash Manifest, Cross-Platform LF Portability & Determinism Caveat
 
-- Complete SHA-256 digests for both the preserved `8ecb33a` originals and all v2
-  remediation artifacts are recorded in [`results/hashes_manifest.json`](results/hashes_manifest.json).
+- **Canonical LF Standardization (`.gitattributes`):** Release `v1.0.0` enforces canonical
+  LF (`\n`) line endings for all textual files across Linux, macOS, and Windows via
+  [`.gitattributes`](.gitattributes), while marking binary artifacts (`*.sqlite`, `*.pdf`,
+  `*.tar.gz`, `*.gguf`) as `binary`.
+- **Historical CRLF vs. Canonical LF Reconciliation:** During the pre-release Windows audits
+  (commits `8ecb33a` and `0a100cd`), Python file writes on Windows produced CRLF (`\r\n`)
+  bytes in the local working tree while Git stored LF (`\n`) blobs in repository history.
+  [`results/hashes_manifest.json`](results/hashes_manifest.json) records the **canonical Git
+  LF SHA-256** as the primary portable digest (`sha256`)—matching clean clones on Linux,
+  macOS, and Windows—while preserving all original Windows CRLF digests under
+  `historical_windows_crlf_sha256` with automated round-trip equivalence checks in
+  `tests/test_f3_tax.py`. Not a single character of logical experimental content was altered.
 - **No Universal Hardware Determinism Guarantee:** Although greedy decoding
   (`temperature=0.0`, `top_p=1.0`, `seed=42`) yields deterministic outputs on a fixed
   machine and binary build, floating-point accumulation order differences across CPU
